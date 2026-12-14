@@ -5,7 +5,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     database_url: str = "mysql+pymysql://root:@localhost/life_game"
-    jwt_secret: str = "troque-isto"
+    # Em produção defina JWT_SECRET no .env com pelo menos 32 caracteres aleatórios.
+    jwt_secret: str = "chave-de-desenvolvimento-troque-em-producao-0123456789"
     jwt_expire_minutes: int = 10080
     default_timezone: str = "America/Sao_Paulo"
     upload_dir: str = "uploads"

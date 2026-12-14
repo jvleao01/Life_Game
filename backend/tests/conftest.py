@@ -44,3 +44,39 @@ def client(engine):
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
+
+
+def _register(client, username: str, password: str = "segredo123") -> str:
+    response = client.post(
+        "/auth/register",
+        json={"username": username, "password": password, "display_name": username.title()},
+    )
+    assert response.status_code == 201, response.text
+    return response.json()["access_token"]
+
+
+class AuthedClient:
+    """Envia o header Authorization em todas as chamadas."""
+
+    def __init__(self, client, token: str):
+        self._client = client
+        self.headers = {"Authorization": f"Bearer {token}"}
+
+    def __getattr__(self, method):
+        func = getattr(self._client, method)
+
+        def call(*args, **kwargs):
+            kwargs.setdefault("headers", {}).update(self.headers)
+            return func(*args, **kwargs)
+
+        return call
+
+
+@pytest.fixture
+def auth_client(client):
+    return AuthedClient(client, _register(client, "joao"))
+
+
+@pytest.fixture
+def other_auth_client(client):
+    return AuthedClient(client, _register(client, "maria"))
