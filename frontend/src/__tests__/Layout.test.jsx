@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import Layout from '../components/Layout';
@@ -13,25 +13,35 @@ function renderAt(path) {
   );
 }
 
+const desktopNav = () => screen.getByRole('navigation', { name: 'Navegação principal' });
+const mobileNav = () => screen.getByRole('navigation', { name: 'Navegação do celular' });
+
 // No jsdom não há largura de tela, então o PillNav se recolhe no botão de menu.
-test('menu button reveals every project page', async () => {
+test('desktop pill nav reveals every project page', async () => {
   renderAt('/');
-  await userEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
+  await userEvent.click(within(desktopNav()).getByRole('button', { name: 'Abrir menu' }));
   for (const label of LABELS) {
-    expect(screen.getByRole('link', { name: label })).toBeInTheDocument();
+    expect(within(desktopNav()).getByRole('link', { name: label })).toBeInTheDocument();
   }
 });
 
-test('marks the current page', async () => {
+test('desktop pill nav marks the current page', async () => {
   renderAt('/tarefas');
-  await userEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
-  expect(screen.getByRole('link', { name: 'Tarefas' })).toHaveAttribute('aria-current', 'page');
-  expect(screen.getByRole('link', { name: 'Painel' })).not.toHaveAttribute('aria-current');
+  await userEvent.click(within(desktopNav()).getByRole('button', { name: 'Abrir menu' }));
+  expect(within(desktopNav()).getByRole('link', { name: 'Tarefas' })).toHaveAttribute('aria-current', 'page');
+  expect(within(desktopNav()).getByRole('link', { name: 'Painel' })).not.toHaveAttribute('aria-current');
 });
 
-test('links point to the router paths', async () => {
+test('mobile bottom bar lists every page with router paths', () => {
   renderAt('/');
-  await userEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
-  expect(screen.getByRole('link', { name: 'Hoje' })).toHaveAttribute('href', '/hoje');
-  expect(screen.getByRole('link', { name: 'Histórico' })).toHaveAttribute('href', '/historico');
+  for (const label of LABELS) {
+    expect(within(mobileNav()).getByRole('link', { name: label })).toBeInTheDocument();
+  }
+  expect(within(mobileNav()).getByRole('link', { name: 'Hoje' })).toHaveAttribute('href', '/hoje');
+});
+
+test('mobile bottom bar marks the current page', () => {
+  renderAt('/historico');
+  expect(within(mobileNav()).getByRole('link', { name: 'Histórico' })).toHaveAttribute('aria-current', 'page');
+  expect(within(mobileNav()).getByRole('link', { name: 'Painel' })).not.toHaveAttribute('aria-current');
 });

@@ -5,14 +5,16 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
 import PillNav from './PillNav/PillNav';
 
-const ITEMS = [
-  { label: 'Painel', href: '/', icon: <LayoutDashboard aria-hidden="true" /> },
-  { label: 'Hoje', href: '/hoje', icon: <CalendarCheck aria-hidden="true" /> },
-  { label: 'Tarefas', href: '/tarefas', icon: <ListTodo aria-hidden="true" /> },
-  { label: 'Atributos', href: '/atributos', icon: <Shapes aria-hidden="true" /> },
-  { label: 'Histórico', href: '/historico', icon: <ChartLine aria-hidden="true" /> },
-  { label: 'Ajustes', href: '/ajustes', icon: <Settings aria-hidden="true" /> },
+const PAGES = [
+  { label: 'Painel', href: '/', Icon: LayoutDashboard },
+  { label: 'Hoje', href: '/hoje', Icon: CalendarCheck },
+  { label: 'Tarefas', href: '/tarefas', Icon: ListTodo },
+  { label: 'Atributos', href: '/atributos', Icon: Shapes },
+  { label: 'Histórico', href: '/historico', Icon: ChartLine },
+  { label: 'Ajustes', href: '/ajustes', Icon: Settings },
 ];
+
+const PILL_ITEMS = PAGES.map(({ label, href, Icon }) => ({ label, href, icon: <Icon aria-hidden="true" /> }));
 
 const PRIMARY = '#3B82F6';
 
@@ -22,13 +24,33 @@ function RouterLink({ href, ...props }) {
 }
 
 function currentHref(pathname) {
-  const match = ITEMS.filter((item) => item.href !== '/' && pathname.startsWith(item.href));
-  return match.length ? match[0].href : '/';
+  const match = PAGES.find((page) => page.href !== '/' && pathname.startsWith(page.href));
+  return match ? match.href : '/';
+}
+
+/** Barra fixa no rodapé, usada só no celular (o CSS esconde no computador). */
+function BottomNav({ active }) {
+  return (
+    <nav className="bottom-nav" aria-label="Navegação do celular">
+      {PAGES.map(({ label, href, Icon }) => (
+        <Link
+          key={href}
+          to={href}
+          className="bottom-nav__link"
+          aria-current={href === active ? 'page' : undefined}
+        >
+          <Icon size={22} aria-hidden="true" />
+          <span>{label}</span>
+        </Link>
+      ))}
+    </nav>
+  );
 }
 
 export default function Layout() {
   const { pathname } = useLocation();
   const { theme } = useTheme();
+  const active = currentHref(pathname);
 
   return (
     <div className="shell">
@@ -37,8 +59,8 @@ export default function Layout() {
           logo={<Gamepad2 aria-hidden="true" />}
           logoAlt="Life Game - Painel"
           logoHref="/"
-          items={ITEMS}
-          activeHref={currentHref(pathname)}
+          items={PILL_ITEMS}
+          activeHref={active}
           linkComponent={RouterLink}
           theme={theme === 'light' ? 'light' : 'dark'}
           itemStyle="pill"
@@ -51,6 +73,7 @@ export default function Layout() {
       <main className="content">
         <Outlet />
       </main>
+      <BottomNav active={active} />
     </div>
   );
 }
