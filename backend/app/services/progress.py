@@ -1,9 +1,10 @@
 """Aplica as regras do jogo ao banco: concluir, desfazer e queda dos atributos."""
 
+import math
 from datetime import date, timedelta
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -45,8 +46,19 @@ def apply_decay(db: Session, user: User, today: date) -> None:
         user.last_decay_date = yesterday
         db.commit()
         return
-    start = user.last_decay_date + timedelta(days=1)
+    previous = user.last_decay_date
+    start = previous + timedelta(days=1)
     if start > yesterday:
+        return
+    # Reserva o processamento: só uma requisição concorrente consegue mover a data.
+    claimed = db.execute(
+        update(User)
+        .where(User.id == user.id, User.last_decay_date == previous)
+        .values(last_decay_date=yesterday)
+        .execution_options(synchronize_session=False)
+    ).rowcount
+    if claimed != 1:
+        db.rollback()  # outra requisição já processou; recarrega o estado atual
         return
     for attr in active_attributes(db, user):
         for day, loss in decay_losses(attr.xp_total, attr.last_activity_date, start, today):
@@ -88,13 +100,20 @@ def complete_task(db: Session, user: User, task_id: int, today: date) -> TaskCom
     apply_decay(db, user, today)
     attr = task.attribute
     streak = current_streak(active_days(db, user) | {today}, today)
-    xp_awarded = round(task.xp * streak_multiplier(streak))
+    # Arredonda .5 para cima (o round do Python arredonda 10.5 para 10).
+    xp_awarded = math.floor(task.xp * streak_multiplier(streak) + 0.5)
+    # Data de atividade "de antes de hoje": se outra tarefa do atributo já foi feita hoje,
+    # herda a dela, para que desfazer em qualquer ordem volte à data original.
+    earlier_today = db.scalar(
+        select(TaskCompletion).where(TaskCompletion.attribute_id == attr.id, TaskCompletion.date == today)
+    )
     completion = TaskCompletion(
         task_id=task.id,
         user_id=user.id,
+        attribute_id=attr.id,
         date=today,
         xp_awarded=xp_awarded,
-        prev_activity_date=attr.last_activity_date,
+        prev_activity_date=earlier_today.prev_activity_date if earlier_today else attr.last_activity_date,
     )
     db.add(completion)
     _add_xp(db, attr, xp_awarded, "task", today)
@@ -112,15 +131,13 @@ def undo_completion(db: Session, user: User, task_id: int, today: date) -> Attri
     completion = completions_on(db, user, today).get(task_id)
     if completion is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Não encontrado")
-    attr = task.attribute
+    attr = db.get(Attribute, completion.attribute_id)  # quem recebeu o XP, mesmo se a tarefa mudou
     _add_xp(db, attr, -completion.xp_awarded, "undo", today)
     prev = completion.prev_activity_date
     db.delete(completion)
     db.flush()
     other_today = db.scalar(
-        select(TaskCompletion.id)
-        .join(Task, TaskCompletion.task_id == Task.id)
-        .where(Task.attribute_id == attr.id, TaskCompletion.date == today)
+        select(TaskCompletion.id).where(TaskCompletion.attribute_id == attr.id, TaskCompletion.date == today)
     )
     attr.last_activity_date = today if other_today else prev
     db.commit()

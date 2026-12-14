@@ -62,3 +62,9 @@ def test_patch_me_theme(auth_client):
     assert auth_client.get("/me").json()["theme"] == "light"
     assert auth_client.patch("/me", json={"theme": "azul"}).status_code == 422
     assert auth_client.patch("/me", json={"timezone": "Mars/Base"}).status_code == 422
+
+
+def test_long_multibyte_password_rejected_not_500(client):
+    body = {"username": "joao", "password": "é" * 40, "display_name": "Joao"}  # 80 bytes
+    response = client.post("/auth/register", json=body)
+    assert response.status_code == 422

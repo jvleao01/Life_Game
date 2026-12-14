@@ -18,9 +18,13 @@ def test_completion_unique_per_day(db_session):
     db_session.add(task)
     db_session.flush()
 
-    for _ in range(2):
-        db_session.add(TaskCompletion(task_id=task.id, user_id=user.id, date=date(2026, 12, 14),
-                                      xp_awarded=10, prev_activity_date=date(2026, 12, 14)))
+    def completion():
+        return TaskCompletion(task_id=task.id, user_id=user.id, attribute_id=attr.id,
+                              date=date(2026, 12, 14), xp_awarded=10, prev_activity_date=date(2026, 12, 14))
+
+    db_session.add(completion())
+    db_session.commit()  # a primeira é válida
+    db_session.add(completion())
     with pytest.raises(IntegrityError):
         db_session.commit()
 

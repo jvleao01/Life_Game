@@ -2,9 +2,11 @@ from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import func, select
+from sqlalchemy.orm import sessionmaker
 
 from app import clock
 from app.models import Attribute, User, XpEvent
+from app.services import progress
 from tests.conftest import AuthedClient, _register
 
 MONDAY = date(2026, 12, 14)
@@ -182,3 +184,61 @@ def test_dashboard_overall_level(auth_client, db_session):
     assert data["total_xp"] == 383
     assert data["user"]["username"] == "joao"
     assert data["streak"] == 0
+
+
+# ---------- Correções da revisão final ----------
+
+def decay_events(db) -> int:
+    return db.scalar(select(func.count()).select_from(XpEvent).where(XpEvent.reason == "decay"))
+
+
+def test_default_xp_task_gets_streak_bonus(auth_client, db_session):
+    # 10 XP x 1.05 = 10.5 deve arredondar para 11 (não para 10, como o round bancário do Python)
+    task = make_task(auth_client, db_session, xp=10)
+    assert auth_client.post(f"/today/{task}/complete").json()["xp_awarded"] == 11
+
+
+def test_undo_in_completion_order_restores_original_activity(client, db_session, fake_clock):
+    fake_clock.go(MONDAY - timedelta(days=9))
+    c = AuthedClient(client, _register(client, "joao"))
+    first = make_task(c, db_session, title="A")
+    second = make_task(c, db_session, title="B")
+    fake_clock.go(MONDAY)
+    c.post(f"/today/{first}/complete")
+    c.post(f"/today/{second}/complete")
+    c.delete(f"/today/{first}/complete")
+    c.delete(f"/today/{second}/complete")
+    assert attr(db_session, "Mente").last_activity_date == MONDAY - timedelta(days=9)
+
+
+def test_undo_after_changing_task_attribute_reverts_original_attribute(auth_client, db_session):
+    task = make_task(auth_client, db_session)
+    auth_client.post(f"/today/{task}/complete")
+    body = {"title": "Tarefa", "attribute_id": attr(db_session, "Foco").id, "recurrence_type": "daily", "xp": 20}
+    assert auth_client.patch(f"/tasks/{task}", json=body).status_code == 200
+    assert auth_client.delete(f"/today/{task}/complete").status_code == 200
+    assert attr(db_session, "Mente").xp_total == 0
+    assert attr(db_session, "Foco").xp_total == 0
+    foco_undo = db_session.scalar(
+        select(func.count()).select_from(XpEvent).where(
+            XpEvent.reason == "undo", XpEvent.attribute_id == attr(db_session, "Foco").id
+        )
+    )
+    assert foco_undo == 0
+
+
+def test_concurrent_decay_is_written_once(client, engine, db_session, fake_clock):
+    fake_clock.go(date(2026, 12, 1))
+    _register(client, "joao")
+    set_xp(db_session, "Mente", 500)
+    Session = sessionmaker(bind=engine, expire_on_commit=False)
+    s1, s2 = Session(), Session()
+    u1 = s1.scalar(select(User).where(User.username == "joao"))
+    u2 = s2.scalar(select(User).where(User.username == "joao"))  # ambos leem a data antiga
+    progress.apply_decay(s1, u1, date(2026, 12, 10))
+    first = decay_events(db_session)
+    progress.apply_decay(s2, u2, date(2026, 12, 10))
+    assert first == 6  # dias 04 a 09
+    assert decay_events(db_session) == first
+    s1.close()
+    s2.close()

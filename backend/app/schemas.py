@@ -11,8 +11,16 @@ from app.game.leveling import level_info
 
 class RegisterIn(BaseModel):
     username: str = Field(min_length=3, max_length=50)
-    password: str = Field(min_length=6, max_length=128)
+    password: str = Field(min_length=6, max_length=72)
     display_name: str = Field(min_length=1, max_length=80)
+
+    @field_validator("password")
+    @classmethod
+    def _bcrypt_limit(cls, value: str) -> str:
+        # bcrypt aceita no máximo 72 bytes; acentos ocupam 2 bytes em UTF-8.
+        if len(value.encode("utf-8")) > 72:
+            raise ValueError("Senha muito longa (máximo 72 bytes)")
+        return value
 
 
 class LoginIn(BaseModel):

@@ -87,15 +87,18 @@ def upgrade() -> None:
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('task_id', sa.Integer(), nullable=False),
     sa.Column('user_id', sa.Integer(), nullable=False),
+    sa.Column('attribute_id', sa.Integer(), nullable=False),
     sa.Column('date', sa.Date(), nullable=False),
     sa.Column('xp_awarded', sa.Integer(), nullable=False),
     sa.Column('prev_activity_date', sa.Date(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+    sa.ForeignKeyConstraint(['attribute_id'], ['attributes.id'], ),
     sa.ForeignKeyConstraint(['task_id'], ['tasks.id'], ),
     sa.ForeignKeyConstraint(['user_id'], ['users.id'], ),
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('task_id', 'date', name='uq_completion_task_date')
     )
+    op.create_index(op.f('ix_task_completions_attribute_id'), 'task_completions', ['attribute_id'], unique=False)
     op.create_index(op.f('ix_task_completions_date'), 'task_completions', ['date'], unique=False)
     op.create_index(op.f('ix_task_completions_task_id'), 'task_completions', ['task_id'], unique=False)
     op.create_index(op.f('ix_task_completions_user_id'), 'task_completions', ['user_id'], unique=False)
@@ -108,6 +111,7 @@ def downgrade() -> None:
     op.drop_index(op.f('ix_task_completions_user_id'), table_name='task_completions')
     op.drop_index(op.f('ix_task_completions_task_id'), table_name='task_completions')
     op.drop_index(op.f('ix_task_completions_date'), table_name='task_completions')
+    op.drop_index(op.f('ix_task_completions_attribute_id'), table_name='task_completions')
     op.drop_table('task_completions')
     op.drop_index(op.f('ix_xp_events_user_id'), table_name='xp_events')
     op.drop_index(op.f('ix_xp_events_date'), table_name='xp_events')

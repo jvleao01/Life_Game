@@ -69,6 +69,8 @@ class TaskCompletion(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id"), index=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    # Atributo que recebeu o XP (a tarefa pode mudar de atributo depois).
+    attribute_id: Mapped[int] = mapped_column(ForeignKey("attributes.id"), index=True)
     date: Mapped[date] = mapped_column(Date, index=True)
     xp_awarded: Mapped[int] = mapped_column(Integer)
     prev_activity_date: Mapped[date] = mapped_column(Date)
