@@ -14,6 +14,12 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 };
 
+// Web Animations API (usada pelo PillNav) não existe no jsdom.
+Element.prototype.animate ??= function animate() {
+  return { cancel() {}, finish() {}, onfinish: null };
+};
+Element.prototype.getAnimations ??= () => [];
+
 window.matchMedia ??= () => ({
   matches: false,
   addEventListener() {},
