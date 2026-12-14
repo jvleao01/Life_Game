@@ -381,3 +381,63 @@ a { color: var(--primary); }
 
 .empty { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; padding: 2rem; text-align: center; }
 .empty p { margin: 0; color: var(--muted); }
+
+/* ---------- Modal ---------- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.modal {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  border-radius: 0;
+  padding: 1.25rem 1rem calc(1.25rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 768px) {
+  .modal { width: min(560px, 92vw); height: auto; max-height: 90vh; border-radius: 16px; padding: 1.5rem; box-shadow: var(--shadow); }
+}
+
+.modal__header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+
+.form-actions { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1rem; }
+.xp-row { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+.xp-row input { width: 100px; }
+.color-input { padding: 0.25rem !important; width: 80px; cursor: pointer; }
+
+/* ---------- Ícones e imagens ---------- */
+.icon-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 0.4rem; }
+
+.icon-picker__btn {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.icon-picker__btn[aria-pressed='true'] { border-width: 2px; background: var(--primary-soft); }
+.image-upload { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.image-upload__preview { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; border: 1px solid var(--border); }
+
+/* ---------- Listas de tarefas ---------- */
+.task-group { margin-bottom: 1.5rem; }
+.task-group__title { font-size: 1rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.6rem; }
+.task-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.task-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 0.75rem; border-left: 4px solid; }
+.task-row__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.task-row__title { font-weight: 600; }
+.task-row__meta { font-size: 0.85rem; }
+
+.attr-manage { position: relative; }
+.attr-manage__actions { position: absolute; top: 0.5rem; right: 0.5rem; display: flex; gap: 0.3rem; opacity: 0.85; }
+.attr-manage .attr-card__level { margin-right: 5.5rem; }
