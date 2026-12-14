@@ -147,3 +147,35 @@ class TaskOut(BaseModel):
     icon: str | None
     image_path: str | None
     archived: bool
+
+
+# ---------- Progresso ----------
+
+class TodayTask(TaskOut):
+    attribute: AttributeBrief
+    completed: bool
+    xp_awarded: int | None
+
+
+class TodayOut(BaseModel):
+    date: date
+    streak: int
+    multiplier: float
+    tasks: list[TodayTask]
+
+
+class CompleteOut(BaseModel):
+    xp_awarded: int
+    attribute: AttributeOut
+
+
+class UndoOut(BaseModel):
+    attribute: AttributeOut
+
+
+class DashboardOut(BaseModel):
+    user: UserOut
+    overall_level: int
+    total_xp: int
+    streak: int
+    attributes: list[AttributeOut]

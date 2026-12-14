@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     # Em produção defina JWT_SECRET no .env com pelo menos 32 caracteres aleatórios.
     jwt_secret: str = "chave-de-desenvolvimento-troque-em-producao-0123456789"
     jwt_expire_minutes: int = 10080
+    bcrypt_rounds: int = 12
     default_timezone: str = "America/Sao_Paulo"
     upload_dir: str = "uploads"
     cors_origins: list[str] = ["http://localhost:5173"]

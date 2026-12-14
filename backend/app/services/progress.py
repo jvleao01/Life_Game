@@ -1,0 +1,127 @@
+"""Aplica as regras do jogo ao banco: concluir, desfazer e queda dos atributos."""
+
+from datetime import date, timedelta
+
+from fastapi import HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.game.decay import decay_losses
+from app.game.leveling import level_info
+from app.game.recurrence import is_due
+from app.game.streak import current_streak
+from app.game.streak import streak_multiplier
+from app.models import Attribute, Task, TaskCompletion, User, XpEvent
+from app.routers.common import owned_task
+
+
+def _add_xp(db: Session, attr: Attribute, delta: int, reason: str, day: date) -> int:
+    """Soma `delta` ao atributo (piso 0), registra o evento e devolve o delta efetivo."""
+    new_total = max(0, attr.xp_total + delta)
+    effective = new_total - attr.xp_total
+    attr.xp_total = new_total
+    attr.level = level_info(new_total).level
+    db.add(XpEvent(user_id=attr.user_id, attribute_id=attr.id, delta=effective, reason=reason, date=day))
+    return effective
+
+
+def active_attributes(db: Session, user: User) -> list[Attribute]:
+    return list(
+        db.scalars(
+            select(Attribute).where(Attribute.user_id == user.id, Attribute.archived.is_(False)).order_by(Attribute.id)
+        )
+    )
+
+
+def apply_decay(db: Session, user: User, today: date) -> None:
+    """Processa a queda dos dias ainda não processados, de forma idempotente.
+
+    `user.last_decay_date` é o último dia já processado; processamos
+    [last_decay_date + 1, today) e marcamos ontem como processado.
+    """
+    yesterday = today - timedelta(days=1)
+    if user.last_decay_date is None:
+        user.last_decay_date = yesterday
+        db.commit()
+        return
+    start = user.last_decay_date + timedelta(days=1)
+    if start > yesterday:
+        return
+    for attr in active_attributes(db, user):
+        for day, loss in decay_losses(attr.xp_total, attr.last_activity_date, start, today):
+            _add_xp(db, attr, -loss, "decay", day)
+    user.last_decay_date = yesterday
+    db.commit()
+
+
+def active_days(db: Session, user: User) -> set[date]:
+    return set(db.scalars(select(TaskCompletion.date).where(TaskCompletion.user_id == user.id).distinct()))
+
+
+def streak_for(db: Session, user: User, today: date) -> int:
+    return current_streak(active_days(db, user), today)
+
+
+def completions_on(db: Session, user: User, day: date) -> dict[int, TaskCompletion]:
+    rows = db.scalars(select(TaskCompletion).where(TaskCompletion.user_id == user.id, TaskCompletion.date == day))
+    return {c.task_id: c for c in rows}
+
+
+def due_tasks(db: Session, user: User, day: date) -> list[Task]:
+    tasks = db.scalars(
+        select(Task)
+        .join(Attribute, Task.attribute_id == Attribute.id)
+        .where(Task.user_id == user.id, Task.archived.is_(False), Attribute.archived.is_(False))
+        .order_by(Task.id)
+    )
+    return [t for t in tasks if is_due(t.recurrence_type, t.weekdays, t.due_date, day)]
+
+
+def complete_task(db: Session, user: User, task_id: int, today: date) -> TaskCompletion:
+    task = owned_task(db, user, task_id)
+    if not is_due(task.recurrence_type, task.weekdays, task.due_date, today):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Tarefa não é de hoje")
+    if task_id in completions_on(db, user, today):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Tarefa já concluída hoje")
+
+    apply_decay(db, user, today)
+    attr = task.attribute
+    streak = current_streak(active_days(db, user) | {today}, today)
+    xp_awarded = round(task.xp * streak_multiplier(streak))
+    completion = TaskCompletion(
+        task_id=task.id,
+        user_id=user.id,
+        date=today,
+        xp_awarded=xp_awarded,
+        prev_activity_date=attr.last_activity_date,
+    )
+    db.add(completion)
+    _add_xp(db, attr, xp_awarded, "task", today)
+    attr.last_activity_date = today
+    try:
+        db.commit()
+    except IntegrityError:  # duplo clique simultâneo
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "Tarefa já concluída hoje")
+    return completion
+
+
+def undo_completion(db: Session, user: User, task_id: int, today: date) -> Attribute:
+    task = owned_task(db, user, task_id)
+    completion = completions_on(db, user, today).get(task_id)
+    if completion is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Não encontrado")
+    attr = task.attribute
+    _add_xp(db, attr, -completion.xp_awarded, "undo", today)
+    prev = completion.prev_activity_date
+    db.delete(completion)
+    db.flush()
+    other_today = db.scalar(
+        select(TaskCompletion.id)
+        .join(Task, TaskCompletion.task_id == Task.id)
+        .where(Task.attribute_id == attr.id, TaskCompletion.date == today)
+    )
+    attr.last_activity_date = today if other_today else prev
+    db.commit()
+    return attr

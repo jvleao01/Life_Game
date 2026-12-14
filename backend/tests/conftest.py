@@ -5,6 +5,9 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 import app.models  # noqa: F401  (registra as tabelas no metadata)
+from app.config import settings
+
+settings.bcrypt_rounds = 4  # testes rápidos
 from app.db import Base, get_db
 from app.main import app
 
