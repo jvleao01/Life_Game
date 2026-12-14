@@ -1,3 +1,56 @@
+import { ChevronRight, Flame, User } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api, assetUrl } from '../api/client';
+import AttributeCard from '../components/AttributeCard';
+
 export default function Dashboard() {
-  return <h1>Painel</h1>;
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    api('/dashboard')
+      .then(setData)
+      .catch((e) => setError(e.message));
+  }, []);
+
+  if (!data) return error ? <p className="error" role="alert">{error}</p> : <p className="muted">Carregando...</p>;
+
+  const { user, overall_level, total_xp, streak, attributes } = data;
+  return (
+    <section>
+      <div className="card hero">
+        {user.avatar_path ? (
+          <img className="hero__avatar" src={assetUrl(user.avatar_path)} alt={user.display_name} />
+        ) : (
+          <span className="hero__avatar hero__avatar--icon" aria-hidden="true">
+            <User size={40} />
+          </span>
+        )}
+        <div className="hero__info">
+          <p className="muted hero__label">Personagem</p>
+          <h1>{user.display_name}</h1>
+          <div className="hero__stats">
+            <span className="pill pill--primary display">{`Nível ${overall_level}`}</span>
+            <span className="pill">{`${total_xp} XP total`}</span>
+            <span className="pill">
+              <Flame size={16} aria-hidden="true" /> {`${streak} ${streak === 1 ? 'dia' : 'dias'}`}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <header className="page-header" style={{ marginTop: '1.5rem' }}>
+        <h2>Atributos</h2>
+        <Link to="/atributos" className="btn btn--ghost">
+          Gerenciar atributos <ChevronRight size={18} aria-hidden="true" />
+        </Link>
+      </header>
+      <div className="grid grid--2 grid--3">
+        {attributes.map((a) => (
+          <AttributeCard key={a.id} attribute={a} />
+        ))}
+      </div>
+    </section>
+  );
 }

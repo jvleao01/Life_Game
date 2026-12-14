@@ -261,3 +261,123 @@ a { color: var(--primary); }
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- Progresso / atributos ---------- */
+.progress {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.progress__fill {
+  height: 100%;
+  border-radius: inherit;
+  transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 0 12px currentColor;
+}
+
+.entity-icon {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 1px solid;
+  border-radius: 12px;
+}
+
+.entity-icon--image { object-fit: cover; border-width: 2px; border-style: solid; }
+
+.attr-card { border-left: 4px solid var(--attr); }
+.attr-card__top { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.85rem; }
+.attr-card__info { flex: 1; min-width: 0; }
+.attr-card__xp { font-size: 0.85rem; }
+.attr-card__level { font-size: 1.15rem; font-weight: 700; white-space: nowrap; }
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.pill--primary { background: var(--primary-soft); border-color: transparent; color: var(--primary); font-weight: 600; }
+
+/* ---------- Painel ---------- */
+.hero { display: flex; align-items: center; gap: 1.25rem; padding: 1.25rem; }
+.hero__avatar { width: 88px; height: 88px; border-radius: 20px; object-fit: cover; border: 2px solid var(--primary); flex-shrink: 0; }
+.hero__avatar--icon { display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); }
+.hero__label { margin: 0; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.hero__stats { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
+
+@media (max-width: 480px) {
+  .hero { flex-direction: column; text-align: center; }
+  .hero__stats { justify-content: center; }
+}
+
+/* ---------- Missões ---------- */
+.today__stats { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+.mission-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+
+.mission {
+  position: relative;
+  padding: 0;
+  border-left: 4px solid var(--attr);
+  transition: opacity 0.2s ease;
+}
+
+.mission--done { opacity: 0.7; }
+.mission--done .mission__title { text-decoration: line-through; }
+
+.mission__label {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.85rem 1rem;
+  min-height: 64px;
+  cursor: pointer;
+}
+
+.mission__input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+
+.mission__check {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border: 2px solid var(--attr);
+  border-radius: 8px;
+  color: #fff;
+  transition: background-color 0.15s ease;
+}
+
+.mission--done .mission__check { background: var(--attr); }
+.mission__input:focus-visible + .mission__check { outline: 2px solid var(--primary); outline-offset: 2px; }
+.mission__text { display: flex; flex-direction: column; min-width: 0; }
+.mission__title { font-weight: 600; }
+.mission__meta { font-size: 0.85rem; }
+
+.xp-toast {
+  position: absolute;
+  right: 1rem;
+  top: 50%;
+  font-weight: 700;
+  font-size: 1.1rem;
+  pointer-events: none;
+  animation: xp-rise 1.2s ease-out forwards;
+}
+
+@keyframes xp-rise {
+  0% { opacity: 0; transform: translateY(-20%) scale(0.8); }
+  20% { opacity: 1; transform: translateY(-50%) scale(1.1); }
+  100% { opacity: 0; transform: translateY(-160%) scale(1); }
+}
+
+.empty { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; padding: 2rem; text-align: center; }
+.empty p { margin: 0; color: var(--muted); }
