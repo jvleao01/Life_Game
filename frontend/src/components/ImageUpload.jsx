@@ -3,7 +3,13 @@ import { useId, useState } from 'react';
 import { api, assetUrl } from '../api/client';
 
 /** Envia uma imagem para o backend e devolve o caminho via onChange. */
-export default function ImageUpload({ value, onChange, label = 'Imagem (opcional)', endpoint = '/uploads/image' }) {
+export default function ImageUpload({
+  value,
+  onChange,
+  label = 'Imagem (opcional)',
+  endpoint = '/uploads/image',
+  removable = true,
+}) {
   const id = useId();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -39,7 +45,7 @@ export default function ImageUpload({ value, onChange, label = 'Imagem (opcional
           <ImagePlus size={18} aria-hidden="true" /> {busy ? 'Enviando...' : value ? 'Trocar' : 'Enviar imagem'}
         </label>
         <input id={id} type="file" accept="image/png,image/jpeg,image/webp" onChange={handleFile} hidden />
-        {value && (
+        {value && removable && (
           <button type="button" className="btn btn--danger" onClick={() => onChange(null)}>
             <Trash2 size={18} aria-hidden="true" /> Remover
           </button>

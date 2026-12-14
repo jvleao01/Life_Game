@@ -441,3 +441,38 @@ a { color: var(--primary); }
 .attr-manage { position: relative; }
 .attr-manage__actions { position: absolute; top: 0.5rem; right: 0.5rem; display: flex; gap: 0.3rem; opacity: 0.85; }
 .attr-manage .attr-card__level { margin-right: 5.5rem; }
+
+/* ---------- Histórico ---------- */
+.heatmap { display: grid; gap: 4px; grid-template-columns: repeat(7, 1fr); }
+.heatmap--30, .heatmap--90 { grid-template-columns: repeat(auto-fill, minmax(22px, 1fr)); }
+
+.heatmap__cell {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.heatmap__cell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--primary);
+  opacity: var(--level, 0);
+}
+
+.heatmap__label {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  color: var(--text);
+}
+
+.heatmap--7 .heatmap__cell { aspect-ratio: auto; height: 56px; }
+.chart { height: 300px; }
+
+.settings { max-width: 640px; }
