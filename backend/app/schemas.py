@@ -173,6 +173,21 @@ class UndoOut(BaseModel):
     attribute: AttributeOut
 
 
+class CompletionDay(BaseModel):
+    date: date
+    count: int
+
+
+class SeriesPoint(BaseModel):
+    date: date
+    attributes: dict[str, int]
+
+
+class HistoryOut(BaseModel):
+    completion_days: list[CompletionDay]
+    series: list[SeriesPoint]
+
+
 class DashboardOut(BaseModel):
     user: UserOut
     overall_level: int
