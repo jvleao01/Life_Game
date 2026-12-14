@@ -8,3 +8,4 @@ frontend/dist/
 .pytest_cache/
 .superpowers/
 *.log
+*.db
