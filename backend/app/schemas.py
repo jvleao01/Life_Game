@@ -2,7 +2,9 @@ from datetime import date
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from app.game.leveling import level_info
 
 
 # ---------- Autenticação / perfil ----------
@@ -50,3 +52,98 @@ class UserPatch(BaseModel):
     timezone: str | None = None
 
     _tz = field_validator("timezone")(_check_timezone)
+
+
+# ---------- Atributos ----------
+
+HEX_COLOR = r"^#[0-9A-Fa-f]{6}$"
+
+
+class AttributeIn(BaseModel):
+    name: str = Field(min_length=1, max_length=50)
+    color: str = Field(pattern=HEX_COLOR)
+    icon: str = Field(min_length=1, max_length=40)
+    image_path: str | None = Field(default=None, max_length=255)
+
+
+class AttributePatch(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=50)
+    color: str | None = Field(default=None, pattern=HEX_COLOR)
+    icon: str | None = Field(default=None, min_length=1, max_length=40)
+    image_path: str | None = Field(default=None, max_length=255)
+    archived: bool | None = None
+
+
+class AttributeOut(BaseModel):
+    id: int
+    name: str
+    color: str
+    icon: str
+    image_path: str | None
+    xp_total: int
+    level: int
+    xp_into_level: int
+    xp_needed: int
+    is_default: bool
+
+    @classmethod
+    def build(cls, attr) -> "AttributeOut":
+        info = level_info(attr.xp_total)
+        return cls(
+            id=attr.id,
+            name=attr.name,
+            color=attr.color,
+            icon=attr.icon,
+            image_path=attr.image_path,
+            xp_total=attr.xp_total,
+            level=info.level,
+            xp_into_level=info.xp_into_level,
+            xp_needed=info.xp_needed,
+            is_default=attr.is_default,
+        )
+
+
+class AttributeBrief(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    color: str
+    icon: str
+    image_path: str | None
+
+
+# ---------- Tarefas ----------
+
+class TaskIn(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    attribute_id: int
+    xp: int = Field(default=10, ge=1, le=1000)
+    recurrence_type: Literal["daily", "weekdays", "once"]
+    weekdays: int = Field(default=0, ge=0, le=127)
+    due_date: date | None = None
+    icon: str | None = Field(default=None, max_length=40)
+    image_path: str | None = Field(default=None, max_length=255)
+
+    @model_validator(mode="after")
+    def _check_recurrence(self):
+        if self.recurrence_type == "weekdays" and self.weekdays == 0:
+            raise ValueError("Escolha pelo menos um dia da semana")
+        if self.recurrence_type == "once" and self.due_date is None:
+            raise ValueError("Informe a data da tarefa")
+        return self
+
+
+class TaskOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+    attribute_id: int
+    xp: int
+    recurrence_type: str
+    weekdays: int
+    due_date: date | None
+    icon: str | None
+    image_path: str | None
+    archived: bool
