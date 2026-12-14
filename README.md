@@ -9,6 +9,15 @@ nível e caem devagar quando ficam esquecidos por mais de 2 dias.
 
 Design: [docs/superpowers/specs/2026-12-14-life-game-design.md](docs/superpowers/specs/2026-12-14-life-game-design.md)
 
+## Jeito rápido: iniciar.bat
+
+Dê dois cliques em **`iniciar.bat`**. Ele liga o MySQL do XAMPP (se nenhum MySQL estiver rodando), cria o banco e
+as tabelas, sobe o backend e o frontend em janelas minimizadas e abre o app no navegador. Na primeira vez também
+instala as dependências (pode demorar alguns minutos). Para encerrar, feche as janelas "Life Game - ...".
+
+Se o banco não conectar, confira o `DATABASE_URL` em `backend\.env` (usuário e senha do MySQL) ou veja a nota
+sobre a porta 3306 abaixo.
+
 ## Requisitos
 
 - Python 3.11 ou superior
