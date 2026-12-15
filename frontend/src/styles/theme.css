@@ -552,3 +552,19 @@ a { color: var(--primary); }
 }
 
 .color-picker__swatch[aria-checked='true'] { border-color: var(--text); transform: scale(1.08); }
+
+/* ---------- Fundo animado (PlasmaWave) ---------- */
+/* Fixo atrás de tudo; não captura cliques (o efeito do mouse usa eventos da janela). */
+.app-background {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Conteúdo acima do fundo */
+.shell,
+.auth {
+  position: relative;
+  z-index: 1;
+}

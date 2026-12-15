@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import AppBackground from './components/AppBackground';
 import Layout from './components/Layout';
 import { useAuth } from './context/AuthContext';
 import Attributes from './pages/Attributes';
@@ -19,7 +20,9 @@ function Protected({ children }) {
 export default function App() {
   const { user } = useAuth();
   return (
-    <Routes>
+    <>
+      <AppBackground />
+      <Routes>
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
       <Route
         element={
@@ -36,6 +39,7 @@ export default function App() {
         <Route path="ajustes" element={<Settings />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+      </Routes>
+    </>
   );
 }
