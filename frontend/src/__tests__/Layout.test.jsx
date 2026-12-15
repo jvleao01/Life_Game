@@ -40,6 +40,16 @@ test('mobile bottom bar lists every page with router paths', () => {
   expect(within(mobileNav()).getByRole('link', { name: 'Hoje' })).toHaveAttribute('href', '/hoje');
 });
 
+test('mobile bottom bar is a pill nav with icons only', () => {
+  renderAt('/');
+  const nav = mobileNav();
+  expect(nav).toHaveClass('pill-nav');
+  for (const label of LABELS) {
+    expect(within(nav).queryByText(label)).not.toBeInTheDocument();
+  }
+  expect(within(nav).queryByRole('button', { name: 'Abrir menu' })).not.toBeInTheDocument();
+});
+
 test('mobile bottom bar marks the current page', () => {
   renderAt('/historico');
   expect(within(mobileNav()).getByRole('link', { name: 'Histórico' })).toHaveAttribute('aria-current', 'page');
