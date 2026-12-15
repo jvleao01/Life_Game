@@ -7,6 +7,13 @@ cd /d "%~dp0"
 set "XAMPP=C:\xampp"
 set "MYSQL_BIN=%XAMPP%\mysql\bin"
 set "ROOT=%~dp0"
+set "API_PORT=8010"
+
+rem A porta do MySQL vem do my.ini do XAMPP (padrao 3306).
+set "MYSQL_PORT=3306"
+if exist "%MYSQL_BIN%\my.ini" (
+    for /f "tokens=2 delims== " %%p in ('findstr /r /i /c:"^port *=" "%MYSQL_BIN%\my.ini"') do set "MYSQL_PORT=%%p"
+)
 
 echo ==================================================
 echo                    LIFE GAME
@@ -16,9 +23,9 @@ echo.
 rem ---------------------------------------------------------------
 rem 1. Banco de dados (MySQL/MariaDB do XAMPP)
 rem ---------------------------------------------------------------
-call :porta_ativa 3306
+call :porta_ativa %MYSQL_PORT%
 if not errorlevel 1 (
-    echo [Banco] Ja existe um MySQL rodando na porta 3306.
+    echo [Banco] Ja existe um MySQL rodando na porta %MYSQL_PORT%.
     goto :mysql_ok
 )
 if not exist "%MYSQL_BIN%\mysqld.exe" (
@@ -29,7 +36,7 @@ if not exist "%MYSQL_BIN%\mysqld.exe" (
 echo [Banco] Iniciando o MySQL do XAMPP...
 start "Life Game - MySQL" /min "%MYSQL_BIN%\mysqld.exe" --defaults-file="%MYSQL_BIN%\my.ini" --standalone
 for /l %%i in (1,1,30) do (
-    call :porta_ativa 3306
+    call :porta_ativa %MYSQL_PORT%
     if not errorlevel 1 goto :mysql_ok
     timeout /t 1 /nobreak >nul
 )
@@ -37,12 +44,6 @@ echo [ERRO] O MySQL nao respondeu em 30 segundos.
 goto :falha
 
 :mysql_ok
-sc query MySQL80 2>nul | find "RUNNING" >nul
-if not errorlevel 1 (
-    echo [Aviso] O servico "MySQL80" do Windows esta ocupando a porta 3306,
-    echo         entao o MySQL do XAMPP nao sera usado. Coloque a senha do root
-    echo         desse servico no backend\.env ou pare-o com: net stop MySQL80
-)
 
 rem ---------------------------------------------------------------
 rem 2. Backend (Python)
@@ -55,7 +56,7 @@ if not exist ".venv\Scripts\python.exe" (
 )
 if not exist ".env" (
     echo [Backend] Criando backend\.env com uma chave secreta nova...
-    ".venv\Scripts\python.exe" -c "import secrets,pathlib; pathlib.Path('.env').write_text('DATABASE_URL=mysql+pymysql://root:@localhost/life_game\nJWT_SECRET='+secrets.token_urlsafe(48)+'\n', encoding='utf-8')"
+    ".venv\Scripts\python.exe" -c "import secrets,pathlib; pathlib.Path('.env').write_text('DATABASE_URL=mysql+pymysql://root:@localhost:%MYSQL_PORT%/life_game\nJWT_SECRET='+secrets.token_urlsafe(48)+'\n', encoding='utf-8')"
 )
 
 echo [Banco] Preparando o banco life_game...
@@ -77,12 +78,12 @@ if errorlevel 1 (
 )
 echo [Banco] Tabelas atualizadas.
 
-call :porta_ativa 8000
+call :porta_ativa %API_PORT%
 if not errorlevel 1 (
-    echo [Backend] Ja esta rodando na porta 8000.
+    echo [Backend] Ja esta rodando na porta %API_PORT%.
 ) else (
-    echo [Backend] Iniciando API em http://localhost:8000 ...
-    start "Life Game - Backend" /min cmd /k ".venv\Scripts\python.exe -m uvicorn app.main:app --port 8000"
+    echo [Backend] Iniciando API em http://localhost:%API_PORT% ...
+    start "Life Game - Backend" /min cmd /k ".venv\Scripts\python.exe -m uvicorn app.main:app --port %API_PORT%"
 )
 
 rem ---------------------------------------------------------------
@@ -107,7 +108,7 @@ rem ---------------------------------------------------------------
 for /l %%i in (1,1,30) do (
     call :porta_ativa 5173
     if not errorlevel 1 (
-        call :porta_ativa 8000
+        call :porta_ativa %API_PORT%
         if not errorlevel 1 goto :abrir
     )
     timeout /t 1 /nobreak >nul

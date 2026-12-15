@@ -16,7 +16,7 @@ as tabelas, sobe o backend e o frontend em janelas minimizadas e abre o app no n
 instala as dependências (pode demorar alguns minutos). Para encerrar, feche as janelas "Life Game - ...".
 
 Se o banco não conectar, confira o `DATABASE_URL` em `backend\.env` (usuário e senha do MySQL) ou veja a nota
-sobre a porta 3306 abaixo.
+sobre a porta do MySQL abaixo.
 
 ## Requisitos
 
@@ -52,16 +52,17 @@ DATABASE_URL=mysql+pymysql://root:SENHA@localhost/life_game
 JWT_SECRET=<cole aqui o resultado de: python -c "import secrets; print(secrets.token_urlsafe(48))">
 ```
 
-(No XAMPP padrão o root não tem senha: `mysql+pymysql://root:@localhost/life_game`.)
+(No XAMPP padrão o root não tem senha: `mysql+pymysql://root:@localhost:3306/life_game`. Se o `my.ini` do XAMPP
+usar outra porta, como 8000, troque o 3306 por ela.)
 
 Crie as tabelas e suba o servidor:
 
 ```powershell
 .venv\Scripts\alembic upgrade head
-.venv\Scripts\uvicorn app.main:app --reload
+.venv\Scripts\uvicorn app.main:app --reload --port 8010
 ```
 
-A API fica em http://localhost:8000 e a documentação interativa em http://localhost:8000/docs.
+A API fica em http://localhost:8010 e a documentação interativa em http://localhost:8010/docs.
 
 ## 3. Frontend
 
@@ -72,7 +73,7 @@ npm run dev
 ```
 
 Abra http://localhost:5173, crie sua conta e comece. Para testar no celular na mesma rede Wi-Fi, rode
-`npm run dev -- --host`, crie um arquivo `frontend/.env.local` com `VITE_API_URL=http://<IP-do-PC>:8000` e
+`npm run dev -- --host`, crie um arquivo `frontend/.env.local` com `VITE_API_URL=http://<IP-do-PC>:8010` e
 inclua `http://<IP-do-PC>:5173` em `CORS_ORIGINS` no `backend/.env`
 (ex.: `CORS_ORIGINS=["http://localhost:5173","http://192.168.0.10:5173"]`).
 

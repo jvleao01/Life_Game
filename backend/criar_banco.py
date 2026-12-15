@@ -17,7 +17,8 @@ def main() -> int:
     if not name or not name.replace("_", "").isalnum():
         print(f"Nome de banco inválido em DATABASE_URL: {name!r}")
         return 1
-    engine = create_engine(url.set(database=None))
+    # Conecta sem escolher banco. Tem de ser "" e não None: URL.set ignora valores None.
+    engine = create_engine(url.set(database=""))
     try:
         with engine.connect() as conn:
             conn.execute(
