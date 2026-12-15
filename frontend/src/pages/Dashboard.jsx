@@ -66,11 +66,6 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <div className="dash-row">
-        <PendingTasksCard today={today.data} error={today.error} />
-        <WeekSummaryCard history={history.data} streak={streak} error={history.error} />
-      </div>
-
       <header className="page-header" style={{ marginTop: '1.5rem' }}>
         <h2>Atributos</h2>
         <Link to="/atributos" className="btn btn--ghost">
@@ -90,6 +85,11 @@ export default function Dashboard() {
           cornerRadius={14}
           captions
         />
+      </div>
+
+      <div className="dash-row">
+        <PendingTasksCard today={today.data} error={today.error} />
+        <WeekSummaryCard history={history.data} streak={streak} error={history.error} />
       </div>
     </section>
   );

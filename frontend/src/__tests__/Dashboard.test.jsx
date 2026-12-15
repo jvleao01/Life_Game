@@ -90,3 +90,12 @@ test('shows a weekly history summary next to the pending tasks', async () => {
   expect(within(card).getAllByTestId('week-bar')).toHaveLength(7);
   expect(card.closest('.dash-row')).toBe(screen.getByRole('region', { name: 'Missões pendentes' }).closest('.dash-row'));
 });
+
+test('carousel comes before the pending and summary cards', async () => {
+  mockApi();
+  renderDashboard();
+  const carousel = await screen.findByRole('region', { name: 'Atributos do personagem' });
+  const pending = screen.getByRole('region', { name: 'Missões pendentes' });
+  // DOCUMENT_POSITION_FOLLOWING: o card vem depois do carrossel
+  expect(carousel.compareDocumentPosition(pending) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
