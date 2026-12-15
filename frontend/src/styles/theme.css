@@ -452,3 +452,15 @@ a { color: var(--primary); }
 .chart { height: 300px; }
 
 .settings { max-width: 640px; }
+
+/* ---------- Carrossel de atributos (Painel) ---------- */
+.attr-carousel {
+  position: relative;
+  width: 100%;
+  height: 560px;
+  color: var(--text);
+}
+
+@media (max-width: 640px) {
+  .attr-carousel { height: 440px; }
+}

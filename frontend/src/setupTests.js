@@ -14,6 +14,13 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 };
 
+// IntersectionObserver (usado pelo CircularCarousel) não existe no jsdom.
+globalThis.IntersectionObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
 // Web Animations API (usada pelo PillNav) não existe no jsdom.
 Element.prototype.animate ??= function animate() {
   return { cancel() {}, finish() {}, onfinish: null };

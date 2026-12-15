@@ -1,12 +1,26 @@
 import { ChevronRight, Flame, User } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, assetUrl } from '../api/client';
-import AttributeCard from '../components/AttributeCard';
+import CircularCarousel from '../components/CircularCarousel/CircularCarousel';
+import { useTheme } from '../context/ThemeContext';
+import { attributeCardSrc, attributeSubtitle } from '../lib/attributeCard';
 
 export default function Dashboard() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const { theme } = useTheme();
+
+  const carouselItems = useMemo(
+    () =>
+      (data?.attributes ?? []).map((a) => ({
+        src: attributeCardSrc(a, theme),
+        alt: `${a.name}, ${attributeSubtitle(a)}`,
+        title: a.name,
+        subtitle: attributeSubtitle(a),
+      })),
+    [data, theme],
+  );
 
   useEffect(() => {
     api('/dashboard')
@@ -46,10 +60,19 @@ export default function Dashboard() {
           Gerenciar atributos <ChevronRight size={18} aria-hidden="true" />
         </Link>
       </header>
-      <div className="grid grid--2 grid--3">
-        {attributes.map((a) => (
-          <AttributeCard key={a.id} attribute={a} />
-        ))}
+      <div className="attr-carousel">
+        <CircularCarousel
+          items={carouselItems}
+          ariaLabel="Atributos do personagem"
+          preset="cylinder"
+          intro="rise"
+          cardWidth={220}
+          aspectRatio={0.8}
+          speed={14}
+          fadeColor={theme === 'light' ? '#f4f4f5' : '#0a0a0a'}
+          cornerRadius={14}
+          captions
+        />
       </div>
     </section>
   );
