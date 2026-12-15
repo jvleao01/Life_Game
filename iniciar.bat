@@ -62,8 +62,12 @@ echo [Banco] Preparando o banco life_game...
 ".venv\Scripts\python.exe" criar_banco.py
 if errorlevel 1 (
     echo.
-    echo Confira o DATABASE_URL em backend\.env ^(usuario e senha do MySQL^).
-    goto :falha
+    echo [Aviso] O MySQL recusou a conexao. Usando o banco local SQLite
+    echo         ^(backend\life_game_local.db^) para o app abrir mesmo assim.
+    echo         Para usar o MySQL, confira o DATABASE_URL em backend\.env.
+    echo.
+    rem Variavel de ambiente vence o .env e e herdada pelo backend iniciado abaixo.
+    set "DATABASE_URL=sqlite:///life_game_local.db"
 )
 ".venv\Scripts\alembic.exe" upgrade head >nul 2>&1
 if errorlevel 1 (
