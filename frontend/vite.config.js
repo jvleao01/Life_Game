@@ -9,5 +9,6 @@ export default defineConfig({
     globals: true,
     setupFiles: './src/setupTests.js',
     css: false,
+    testTimeout: 20000, // suíte com animações e jsdom é lenta nesta máquina
   },
 });

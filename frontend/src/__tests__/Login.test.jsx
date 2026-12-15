@@ -41,6 +41,11 @@ test('shows api error', async () => {
   expect(await screen.findByText('Usuário ou senha inválidos')).toBeInTheDocument();
 });
 
+test('login page fades in', () => {
+  const { container } = renderLogin();
+  expect(container.querySelector('.page-fade')).not.toBeNull();
+});
+
 test('switches to register mode', async () => {
   renderLogin();
   await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }));

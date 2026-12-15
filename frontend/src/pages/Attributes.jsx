@@ -2,11 +2,12 @@ import { Archive, Pencil, Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client';
 import AttributeCard from '../components/AttributeCard';
+import ColorPicker from '../components/ColorPicker';
 import IconPicker from '../components/IconPicker';
 import ImageUpload from '../components/ImageUpload';
 import Modal from '../components/Modal';
 
-const EMPTY = { name: '', color: '#0EA5E9', icon: 'Star', image_path: null };
+const EMPTY = { name: '', color: '#0EA5E9', icon: 'Star', image_path: null }; // Azul-céu da paleta
 
 function AttributeForm({ initial, onSave, onCancel }) {
   const [attr, setAttr] = useState(initial);
@@ -32,10 +33,10 @@ function AttributeForm({ initial, onSave, onCancel }) {
         <span>Nome</span>
         <input value={attr.name} onChange={(e) => set({ name: e.target.value })} required maxLength={50} />
       </label>
-      <label className="field">
+      <div className="field">
         <span>Cor</span>
-        <input type="color" value={attr.color} onChange={(e) => set({ color: e.target.value })} className="color-input" />
-      </label>
+        <ColorPicker value={attr.color} onChange={(color) => set({ color })} />
+      </div>
       <div className="field">
         <span>Ícone</span>
         <IconPicker value={attr.icon} onChange={(icon) => set({ icon })} color={attr.color} />

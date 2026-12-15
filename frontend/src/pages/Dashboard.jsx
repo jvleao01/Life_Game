@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, assetUrl } from '../api/client';
 import CircularCarousel from '../components/CircularCarousel/CircularCarousel';
+import PendingTasksCard from '../components/PendingTasksCard';
+import WeekSummaryCard from '../components/WeekSummaryCard';
 import { useTheme } from '../context/ThemeContext';
 import { attributeCardSrc, attributeSubtitle } from '../lib/attributeCard';
 
@@ -22,15 +24,25 @@ export default function Dashboard() {
     [data, theme],
   );
 
+  const [today, setToday] = useState({ data: null, error: '' });
+  const [history, setHistory] = useState({ data: null, error: '' });
+
   useEffect(() => {
     api('/dashboard')
       .then(setData)
       .catch((e) => setError(e.message));
+    // Os cards carregam de forma independente: um erro não derruba o Painel.
+    api('/today')
+      .then((d) => setToday({ data: d, error: '' }))
+      .catch((e) => setToday({ data: null, error: e.message }));
+    api('/history?days=7')
+      .then((d) => setHistory({ data: d, error: '' }))
+      .catch((e) => setHistory({ data: null, error: e.message }));
   }, []);
 
   if (!data) return error ? <p className="error" role="alert">{error}</p> : <p className="muted">Carregando...</p>;
 
-  const { user, overall_level, total_xp, streak, attributes } = data;
+  const { user, overall_level, total_xp, streak } = data;
   return (
     <section>
       <div className="card hero">
@@ -52,6 +64,11 @@ export default function Dashboard() {
             </span>
           </div>
         </div>
+      </div>
+
+      <div className="dash-row">
+        <PendingTasksCard today={today.data} error={today.error} />
+        <WeekSummaryCard history={history.data} streak={streak} error={history.error} />
       </div>
 
       <header className="page-header" style={{ marginTop: '1.5rem' }}>

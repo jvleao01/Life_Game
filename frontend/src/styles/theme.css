@@ -464,3 +464,93 @@ a { color: var(--primary); }
 @media (max-width: 640px) {
   .attr-carousel { height: 440px; }
 }
+
+/* ---------- Fade de entrada das páginas ---------- */
+.page-fade { animation: page-fade 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes page-fade {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- Painel: missões pendentes + resumo da semana ---------- */
+.dash-row {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+  margin-top: 1rem;
+}
+
+@media (min-width: 768px) {
+  .dash-row { grid-template-columns: 1fr 1fr; align-items: stretch; }
+}
+
+.dash-card { display: flex; flex-direction: column; gap: 0.85rem; }
+.dash-card__header { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+.dash-card__meta { font-size: 0.85rem; }
+.dash-card__action { margin-top: auto; align-self: flex-start; }
+.dash-card__done { display: flex; align-items: center; gap: 0.5rem; margin: 0; color: #22c55e; font-weight: 600; }
+
+.pending-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; max-height: 260px; overflow-y: auto; }
+
+.pending-list__item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border-left: 3px solid var(--attr);
+}
+
+.pending-list__text { display: flex; flex-direction: column; min-width: 0; }
+.pending-list__title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pending-list__meta { font-size: 0.8rem; }
+
+.week-stats { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.week-stats li { display: flex; align-items: center; gap: 0.6rem; }
+.week-stats svg { color: var(--primary); flex-shrink: 0; }
+
+.week-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.4rem; height: 120px; }
+.week-bars__col { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; }
+.week-bars__track { flex: 1; width: 100%; max-width: 28px; display: flex; align-items: flex-end; border-radius: 8px; background: var(--surface-2); overflow: hidden; }
+.week-bars__bar { width: 100%; border-radius: 8px; background: var(--primary); transition: height 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+.week-bars__label { font-size: 0.75rem; color: var(--muted); }
+
+/* ---------- Seletores por ícone (atributo) e por amostra (cor) ---------- */
+.attr-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 0.5rem; }
+
+.attr-picker__option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 84px;
+  padding: 0.55rem 0.3rem;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+}
+
+.attr-picker__option:active { transform: scale(0.97); }
+.attr-picker__name { font-size: 0.75rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.color-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 0.5rem; }
+
+.color-picker__swatch {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  color: #fff;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+  transition: transform 0.1s ease;
+}
+
+.color-picker__swatch[aria-checked='true'] { border-color: var(--text); transform: scale(1.08); }

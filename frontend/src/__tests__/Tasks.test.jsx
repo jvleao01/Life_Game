@@ -68,6 +68,21 @@ test('xp suggestion buttons set xp', async () => {
   });
 });
 
+test('attribute is chosen by its icon, not a select', async () => {
+  mockApi();
+  const dialog = await openForm();
+  expect(within(dialog).queryByRole('combobox')).not.toBeInTheDocument();
+  const picker = within(dialog).getByRole('radiogroup', { name: 'Atributo' });
+  expect(within(picker).getByRole('radio', { name: 'Mente' })).toHaveAttribute('aria-checked', 'true');
+  await userEvent.click(within(picker).getByRole('radio', { name: 'Foco' }));
+  expect(within(picker).getByRole('radio', { name: 'Foco' })).toHaveAttribute('aria-checked', 'true');
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+  expect(api).toHaveBeenCalledWith('/tasks', {
+    method: 'POST',
+    body: expect.objectContaining({ attribute_id: 5 }),
+  });
+});
+
 test('lists tasks grouped by attribute', async () => {
   mockApi([
     { id: 1, title: 'Ler', attribute_id: 4, xp: 10, recurrence_type: 'daily', weekdays: 0, due_date: null },

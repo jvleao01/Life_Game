@@ -29,7 +29,7 @@ export default function Login() {
 
   const isLogin = mode === 'login';
   return (
-    <div className="auth">
+    <div className="auth page-fade">
       <form className="card auth__card" onSubmit={submit}>
         <div className="auth__header">
           <span className="nav__logo" aria-hidden="true">LG</span>

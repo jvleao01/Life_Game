@@ -1,6 +1,7 @@
 import { Archive, Pencil, Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client';
+import AttributePicker from '../components/AttributePicker';
 import EntityIcon from '../components/EntityIcon';
 import IconPicker from '../components/IconPicker';
 import ImageUpload from '../components/ImageUpload';
@@ -71,14 +72,10 @@ function TaskForm({ initial, attributes, onSave, onCancel }) {
         <input value={task.title} onChange={(e) => set({ title: e.target.value })} required maxLength={120} />
       </label>
 
-      <label className="field">
+      <div className="field">
         <span>Atributo</span>
-        <select value={task.attribute_id} onChange={(e) => set({ attribute_id: Number(e.target.value) })}>
-          {attributes.map((a) => (
-            <option key={a.id} value={a.id}>{a.name}</option>
-          ))}
-        </select>
-      </label>
+        <AttributePicker attributes={attributes} value={task.attribute_id} onChange={(attribute_id) => set({ attribute_id })} />
+      </div>
 
       <div className="field">
         <label htmlFor="task-xp">XP</label>

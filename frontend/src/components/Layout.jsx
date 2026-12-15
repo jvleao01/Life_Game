@@ -64,7 +64,10 @@ export default function Layout() {
         />
       </header>
       <main className="content">
-        <Outlet />
+        {/* key por rota: a cada troca de página o fade roda de novo */}
+        <div key={pathname} className="page-fade" data-route={pathname}>
+          <Outlet />
+        </div>
       </main>
       <div className="bottom-dock">
         <PillNav

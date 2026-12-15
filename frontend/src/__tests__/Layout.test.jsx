@@ -40,6 +40,13 @@ test('mobile bottom bar lists every page with router paths', () => {
   expect(within(mobileNav()).getByRole('link', { name: 'Hoje' })).toHaveAttribute('href', '/hoje');
 });
 
+test('page content is wrapped in a fade-in container keyed by route', () => {
+  const { container } = renderAt('/hoje');
+  const page = container.querySelector('main .page-fade');
+  expect(page).not.toBeNull();
+  expect(page).toHaveAttribute('data-route', '/hoje');
+});
+
 test('mobile bottom bar is a pill nav with icons only', () => {
   renderAt('/');
   const nav = mobileNav();
