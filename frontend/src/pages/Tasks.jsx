@@ -1,3 +1,4 @@
+import Page from '../components/Page';
 import { Archive, Pencil, Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client';
@@ -213,7 +214,7 @@ export default function Tasks() {
   if (!loaded) return <p className="muted">Carregando...</p>;
 
   return (
-    <section>
+    <Page>
       <header className="page-header">
         <h1>Tarefas</h1>
         <button
@@ -271,6 +272,6 @@ export default function Tasks() {
           <TaskForm initial={editing.task} attributes={attributes} onSave={save} onCancel={close} />
         </Modal>
       )}
-    </section>
+    </Page>
   );
 }

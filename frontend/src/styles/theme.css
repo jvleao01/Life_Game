@@ -465,13 +465,11 @@ a { color: var(--primary); }
   .attr-carousel { height: 440px; }
 }
 
-/* ---------- Fade de entrada das páginas ---------- */
-.page-fade { animation: page-fade 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
-
-@keyframes page-fade {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
-}
+/* ---------- Entrada das páginas (AnimatedContent / GSAP) ---------- */
+/* Os blocos entram deslizando 100px da direita: corta o excesso sem criar barra de rolagem
+   horizontal (clip, ao contrário de hidden, não quebra o position: sticky do topo). */
+.content,
+.auth { overflow-x: clip; }
 
 /* ---------- Painel: missões pendentes + resumo da semana ---------- */
 .dash-row {

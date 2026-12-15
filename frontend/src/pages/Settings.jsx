@@ -1,3 +1,4 @@
+import Page from '../components/Page';
 import { LogOut, Moon, Sun } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../api/client';
@@ -40,7 +41,7 @@ export default function Settings() {
   const tzOptions = TIMEZONES.includes(timezone) ? TIMEZONES : [timezone, ...TIMEZONES];
 
   return (
-    <section className="settings">
+    <Page className="settings">
       <header className="page-header">
         <h1>Ajustes</h1>
       </header>
@@ -84,6 +85,6 @@ export default function Settings() {
           <LogOut size={18} aria-hidden="true" /> Sair
         </button>
       </div>
-    </section>
+    </Page>
   );
 }

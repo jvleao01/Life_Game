@@ -1,3 +1,4 @@
+import Page from '../components/Page';
 import { Archive, Pencil, Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client';
@@ -85,7 +86,7 @@ export default function Attributes() {
   if (!attributes) return error ? <p className="error" role="alert">{error}</p> : <p className="muted">Carregando...</p>;
 
   return (
-    <section>
+    <Page>
       <header className="page-header">
         <h1>Atributos</h1>
         <button className="btn btn--primary" onClick={() => setEditing({ mode: 'new', attr: EMPTY })}>
@@ -115,6 +116,6 @@ export default function Attributes() {
           <AttributeForm initial={editing.attr} onSave={save} onCancel={close} />
         </Modal>
       )}
-    </section>
+    </Page>
   );
 }

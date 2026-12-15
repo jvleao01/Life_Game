@@ -1,3 +1,4 @@
+import Page from '../components/Page';
 import { ChevronRight, Flame, User } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -44,7 +45,7 @@ export default function Dashboard() {
 
   const { user, overall_level, total_xp, streak } = data;
   return (
-    <section>
+    <Page>
       <div className="card hero">
         {user.avatar_path ? (
           <img className="hero__avatar" src={assetUrl(user.avatar_path)} alt={user.display_name} />
@@ -91,6 +92,6 @@ export default function Dashboard() {
         <PendingTasksCard today={today.data} error={today.error} />
         <WeekSummaryCard history={history.data} streak={streak} error={history.error} />
       </div>
-    </section>
+    </Page>
   );
 }

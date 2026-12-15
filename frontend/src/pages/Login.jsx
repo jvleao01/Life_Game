@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import Page from '../components/Page';
 import { useAuth } from '../context/AuthContext';
 
 export default function Login() {
@@ -29,7 +30,7 @@ export default function Login() {
 
   const isLogin = mode === 'login';
   return (
-    <div className="auth page-fade">
+    <Page className="auth">
       <form className="card auth__card" onSubmit={submit}>
         <div className="auth__header">
           <span className="nav__logo" aria-hidden="true">LG</span>
@@ -75,6 +76,6 @@ export default function Login() {
           {isLogin ? 'Criar conta' : 'Já tenho conta'}
         </button>
       </form>
-    </div>
+    </Page>
   );
 }

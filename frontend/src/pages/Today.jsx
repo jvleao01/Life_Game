@@ -1,3 +1,4 @@
+import Page from '../components/Page';
 import { Check, Flame } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -68,7 +69,7 @@ export default function Today() {
   const bonus = Math.round((data.multiplier - 1) * 100);
 
   return (
-    <section>
+    <Page>
       <header className="page-header">
         <div>
           <h1>Missões do dia</h1>
@@ -132,6 +133,6 @@ export default function Today() {
           </ul>
         </>
       )}
-    </section>
+    </Page>
   );
 }

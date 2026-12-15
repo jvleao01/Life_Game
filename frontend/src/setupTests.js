@@ -27,8 +27,20 @@ Element.prototype.animate ??= function animate() {
 };
 Element.prototype.getAnimations ??= () => [];
 
-window.matchMedia ??= () => ({
-  matches: false,
+// Por padrão os testes rodam com "reduzir movimento" ligado: as animações GSAP das páginas
+// (AnimatedContent) no jsdom fazem o user-event perder o foco no meio da digitação.
+// O caminho animado é testado em Page.test.jsx, que liga a animação com animateMotion().
+let reduceMotion = true;
+export function animateMotion(on = true) {
+  reduceMotion = !on;
+}
+afterEach(() => {
+  reduceMotion = true;
+});
+
+window.matchMedia = (query) => ({
+  media: query,
+  matches: String(query).includes('prefers-reduced-motion') ? reduceMotion : false,
   addEventListener() {},
   removeEventListener() {},
 });

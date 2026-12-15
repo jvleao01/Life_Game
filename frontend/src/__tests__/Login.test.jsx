@@ -41,9 +41,9 @@ test('shows api error', async () => {
   expect(await screen.findByText('Usuário ou senha inválidos')).toBeInTheDocument();
 });
 
-test('login page fades in', () => {
+test('login page uses the animated page wrapper', () => {
   const { container } = renderLogin();
-  expect(container.querySelector('.page-fade')).not.toBeNull();
+  expect(container.querySelector('.page-anim')).not.toBeNull();
 });
 
 test('switches to register mode', async () => {

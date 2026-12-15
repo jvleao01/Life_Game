@@ -1,3 +1,4 @@
+import Page from '../components/Page';
 import { useEffect, useState } from 'react';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '../api/client';
@@ -42,7 +43,7 @@ export default function History() {
   const activeDays = data?.completion_days.filter((d) => d.count > 0).length ?? 0;
 
   return (
-    <section>
+    <Page>
       <header className="page-header">
         <h1>Histórico</h1>
         <div className="chip-row" role="group" aria-label="Período">
@@ -110,6 +111,6 @@ export default function History() {
           </div>
         </>
       )}
-    </section>
+    </Page>
   );
 }
