@@ -16,6 +16,29 @@ export function assetUrl(path) {
   return path.startsWith('http') ? path : `${API_URL}${path}`;
 }
 
+const SLOW_AFTER_MS = 4000;
+let slowRequests = 0;
+
+function changeSlow(delta) {
+  slowRequests += delta;
+  window.dispatchEvent(new CustomEvent('lg:slow', { detail: slowRequests > 0 }));
+}
+
+/** fetch que avisa (evento lg:slow) quando o servidor demora a responder. */
+async function fetchWithNotice(url, options) {
+  let slow = false;
+  const timer = setTimeout(() => {
+    slow = true;
+    changeSlow(1);
+  }, SLOW_AFTER_MS);
+  try {
+    return await fetch(url, options);
+  } finally {
+    clearTimeout(timer);
+    if (slow) changeSlow(-1);
+  }
+}
+
 function errorMessage(data, status) {
   if (typeof data?.detail === 'string') return data.detail;
   if (Array.isArray(data?.detail)) return data.detail[0]?.msg?.replace(/^Value error, /, '') ?? 'Dados inválidos';
@@ -40,7 +63,7 @@ export async function api(path, { method = 'GET', body, form } = {}) {
 
   let response;
   try {
-    response = await fetch(`${API_URL}${path}`, { method, headers, body: payload });
+    response = await fetchWithNotice(`${API_URL}${path}`, { method, headers, body: payload });
   } catch {
     throw new Error('Não foi possível conectar ao servidor');
   }
@@ -51,6 +74,8 @@ export async function api(path, { method = 'GET', body, form } = {}) {
   }
   if (response.status === 204) return null;
   const data = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(errorMessage(data, response.status));
+  if (!response.ok) {
+    throw Object.assign(new Error(errorMessage(data, response.status)), { status: response.status });
+  }
   return data;
 }

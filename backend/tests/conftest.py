@@ -1,3 +1,5 @@
+import os
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -5,23 +7,38 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 import app.models  # noqa: F401  (registra as tabelas no metadata)
-from app.config import settings
+from app.config import normalize_database_url, settings
 
 settings.bcrypt_rounds = 4  # testes rápidos
-from app.db import Base, get_db
+from app.db import Base, get_db, make_engine
 from app.main import app
+
+
+@pytest.fixture(autouse=True)
+def _clean_auth_state(monkeypatch):
+    from app import ratelimit
+
+    ratelimit.login_limiter.clear()
+    ratelimit.invite_limiter.clear()
+    monkeypatch.setattr(settings, "invite_code", "")
 
 
 @pytest.fixture
 def engine():
-    eng = create_engine(
-        "sqlite://",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
+    # LG_TEST_DATABASE_URL roda a suíte em outro banco. ATENÇÃO: apaga todas as tabelas dele.
+    if url := os.environ.get("LG_TEST_DATABASE_URL"):
+        eng = make_engine(normalize_database_url(url))
+        Base.metadata.drop_all(eng)
+    else:
+        eng = create_engine(
+            "sqlite://",
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
     Base.metadata.create_all(eng)
     yield eng
     Base.metadata.drop_all(eng)
+    eng.dispose()
 
 
 @pytest.fixture

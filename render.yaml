@@ -1,0 +1,38 @@
+# Configuração do Render (Blueprint): cria a API e o site. O banco fica no Neon.
+# Se o Render der um endereço diferente de https://<name>.onrender.com, corrija
+# CORS_ORIGINS e VITE_API_URL abaixo.
+services:
+  - type: web
+    name: lifegame-jornada-api
+    runtime: python
+    plan: free
+    region: virginia # perto do Neon em AWS us-east-1
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m alembic upgrade head && python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.14.10
+      - key: DATABASE_URL # endereço do banco, copiado do Neon
+        sync: false
+      - key: INVITE_CODE # código que você passa para quem pode criar conta
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: '["https://lifegame-jornada.onrender.com"]'
+
+  - type: web
+    name: lifegame-jornada
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        value: https://lifegame-jornada-api.onrender.com

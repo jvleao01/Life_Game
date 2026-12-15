@@ -80,7 +80,7 @@ inclua `http://<IP-do-PC>:5173` em `CORS_ORIGINS` no `backend/.env`
 ## Testes
 
 ```powershell
-cd backend;  .venv\Scripts\python -m pytest
+cd backend;  .venv\Scripts\pip install -r requirements-dev.txt; .venv\Scripts\python -m pytest
 cd frontend; npm test
 ```
 
@@ -100,15 +100,31 @@ A queda é calculada quando você abre o app, então nada precisa ficar rodando 
 
 ## Colocar no ar de graça
 
-1. **Banco:** crie um PostgreSQL gratuito no [Neon](https://neon.tech).
-2. **Backend:** publique a pasta `backend` no [Render](https://render.com) (Web Service, plano Free):
-   - Build: `pip install -r requirements.txt psycopg[binary]`
-   - Start: `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-   - Variáveis: `DATABASE_URL=postgresql+psycopg://...` (a URL do Neon), `JWT_SECRET=...`,
-     `CORS_ORIGINS=["https://seu-app.vercel.app"]`
-3. **Frontend:** publique a pasta `frontend` na [Vercel](https://vercel.com) ou [Netlify](https://netlify.com) com a
-   variável `VITE_API_URL=https://seu-backend.onrender.com`. Configure o redirecionamento de todas as rotas para
-   `index.html` (SPA).
+O site e a API ficam no [Render](https://render.com) e os dados no [Neon](https://neon.com) (PostgreSQL).
 
-Observação: no plano gratuito do Render os arquivos enviados (imagens) somem quando o servidor reinicia. Para manter
-as imagens em produção, será preciso trocar a pasta `uploads/` por um armazenamento externo (ex.: Cloudinary).
+1. **GitHub:** envie o projeto para um repositório **privado**.
+2. **Neon:** crie um projeto na região *AWS US East 1 (N. Virginia)* e copie a *connection string*
+   (`postgresql://...`). Ela contém a senha do banco: não publique nem mande para ninguém.
+3. **Render:** em *New > Blueprint*, escolha o repositório. O arquivo `render.yaml` cria os dois serviços e o Render
+   pede dois valores: `DATABASE_URL` (a connection string) e `INVITE_CODE` (um código que você inventa; só quem tiver
+   o código consegue criar conta).
+4. Confira os endereços criados. Se forem diferentes dos que estão no `render.yaml`, corrija `CORS_ORIGINS` e
+   `VITE_API_URL` nele e envie de novo.
+
+A API gratuita dorme após 15 minutos sem uso e leva cerca de 1 minuto para acordar; o app mostra um aviso. Os dados e
+as imagens ficam no Neon e não são afetados.
+
+## Backup, restauração e senha esquecida
+
+Para os comandos do site, crie `backend\.env.site` com uma linha: `DATABASE_URL=<connection string do Neon>`.
+O arquivo não vai para o git.
+
+| O que fazer | Como |
+|---|---|
+| Baixar uma cópia dos dados do site | dois cliques em `backup_site.bat` |
+| Baixar uma cópia dos dados deste computador | `python dados.py backup` |
+| Restaurar um backup (só em banco vazio) | `python dados.py restaurar backups\ARQUIVO.json.gz --site` |
+| Redefinir a senha de alguém | `python dados.py redefinir-senha USUARIO --site` |
+
+Rode os comandos na pasta `backend`, com `.venv\Scripts\python` no lugar de `python`. Sem `--site`, eles usam o banco
+deste computador. Os backups ficam em `backend\backups` e contêm todos os dados das contas: guarde com cuidado.

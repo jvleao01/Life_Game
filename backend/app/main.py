@@ -1,8 +1,5 @@
-from pathlib import Path
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.routers import attributes, auth, dashboard, history, me, tasks, today, uploads
@@ -25,9 +22,6 @@ app.include_router(today.router)
 app.include_router(dashboard.router)
 app.include_router(history.router)
 app.include_router(uploads.router)
-
-Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)
-app.mount("/uploads", StaticFiles(directory=settings.upload_dir, check_dir=False), name="uploads")
 
 
 @app.get("/health")

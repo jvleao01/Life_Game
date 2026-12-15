@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import AppBackground from './components/AppBackground';
 import Layout from './components/Layout';
+import ServerWaking from './components/ServerWaking';
 import { useAuth } from './context/AuthContext';
 import Attributes from './pages/Attributes';
 import Dashboard from './pages/Dashboard';
@@ -11,8 +12,17 @@ import Tasks from './pages/Tasks';
 import Today from './pages/Today';
 
 function Protected({ children }) {
-  const { user, loading } = useAuth();
+  const { user, loading, offline, restoreSession } = useAuth();
   if (loading) return <p className="muted" style={{ padding: '2rem' }}>Carregando...</p>;
+  if (offline) {
+    return (
+      <div className="offline">
+        <h1>Servidor fora do ar</h1>
+        <p className="muted">Seus dados estão salvos. Confira sua internet e tente de novo.</p>
+        <button type="button" className="btn btn--primary" onClick={restoreSession}>Tentar de novo</button>
+      </div>
+    );
+  }
   if (!user) return <Navigate to="/login" replace />;
   return children;
 }
@@ -22,6 +32,7 @@ export default function App() {
   return (
     <>
       <AppBackground />
+      <ServerWaking />
       <Routes>
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
       <Route

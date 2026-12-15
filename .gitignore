@@ -9,3 +9,6 @@ frontend/dist/
 .superpowers/
 *.log
 *.db
+.env.*
+!.env.example
+backend/backups/

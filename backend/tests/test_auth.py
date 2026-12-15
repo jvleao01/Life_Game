@@ -1,5 +1,7 @@
 from sqlalchemy import select
 
+from app import ratelimit
+from app.config import settings
 from app.models import Attribute, User
 
 EXPECTED = {
@@ -68,3 +70,57 @@ def test_long_multibyte_password_rejected_not_500(client):
     body = {"username": "joao", "password": "é" * 40, "display_name": "Joao"}  # 80 bytes
     response = client.post("/auth/register", json=body)
     assert response.status_code == 422
+
+
+def _body(**extra):
+    return {"username": "ana", "password": "segredo123", "display_name": "Ana", **extra}
+
+
+def test_invite_code_required_when_configured(client, monkeypatch):
+    monkeypatch.setattr(settings, "invite_code", "nosso-código")
+    assert client.get("/auth/config").json() == {"invite_required": True}
+    for body in (_body(), _body(invite_code="errado")):
+        response = client.post("/auth/register", json=body)
+        assert response.status_code == 403
+        assert response.json()["detail"] == "Código de convite inválido"
+    assert client.post("/auth/register", json=_body(invite_code=" nosso-código ")).status_code == 201
+
+
+def test_invite_not_required_by_default(client):
+    assert client.get("/auth/config").json() == {"invite_required": False}
+
+
+def test_invite_guesses_are_limited(client, monkeypatch):
+    monkeypatch.setattr(settings, "invite_code", "certo")
+    for _ in range(ratelimit.invite_limiter.max_attempts):
+        assert client.post("/auth/register", json=_body(invite_code="x")).status_code == 403
+    assert client.post("/auth/register", json=_body(invite_code="certo")).status_code == 429
+
+
+def test_login_blocked_after_many_failures(auth_client, client, monkeypatch):
+    now = [1000.0]
+    monkeypatch.setattr(ratelimit, "now", lambda: now[0])
+    bad = {"username": "joao", "password": "errada"}
+    good = {"username": "JOAO", "password": "segredo123"}
+    for _ in range(ratelimit.login_limiter.max_attempts):
+        assert client.post("/auth/login", json=bad).status_code == 401
+    blocked = client.post("/auth/login", json=good)
+    assert blocked.status_code == 429
+    assert "Muitas tentativas" in blocked.json()["detail"]
+    now[0] += ratelimit.login_limiter.window_seconds + 1
+    assert client.post("/auth/login", json=good).status_code == 200
+
+
+def test_successful_login_resets_failures(auth_client, client):
+    bad = {"username": "joao", "password": "errada"}
+    good = {"username": "joao", "password": "segredo123"}
+    for _ in range(3):
+        for _ in range(ratelimit.login_limiter.max_attempts - 1):
+            assert client.post("/auth/login", json=bad).status_code == 401
+        assert client.post("/auth/login", json=good).status_code == 200
+
+
+def test_username_ignores_case(auth_client, client):
+    # O celular costuma colocar a primeira letra em maiúscula.
+    assert client.post("/auth/login", json={"username": "Joao", "password": "segredo123"}).status_code == 200
+    assert client.post("/auth/register", json=_body(username="JOAO")).status_code == 409

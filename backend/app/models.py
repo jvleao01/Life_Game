@@ -1,6 +1,6 @@
 from datetime import date, datetime, timezone
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, LargeBinary, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -77,6 +77,19 @@ class TaskCompletion(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     task: Mapped[Task] = relationship()
+
+
+class StoredImage(Base):
+    """Imagem enviada, guardada no banco: o disco da hospedagem gratuita é apagado quando ela dorme."""
+
+    __tablename__ = "stored_images"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    content_type: Mapped[str] = mapped_column(String(20))
+    # O tamanho faz o MySQL usar MEDIUMBLOB (o BLOB comum só guarda 64 KB).
+    data: Mapped[bytes] = mapped_column(LargeBinary(16_777_215))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class XpEvent(Base):

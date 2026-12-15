@@ -13,6 +13,7 @@ class RegisterIn(BaseModel):
     username: str = Field(min_length=3, max_length=50)
     password: str = Field(min_length=6, max_length=72)
     display_name: str = Field(min_length=1, max_length=80)
+    invite_code: str = Field(default="", max_length=200)
 
     @field_validator("password")
     @classmethod
@@ -24,8 +25,8 @@ class RegisterIn(BaseModel):
 
 
 class LoginIn(BaseModel):
-    username: str
-    password: str
+    username: str = Field(max_length=50)
+    password: str = Field(max_length=200)
 
 
 class TokenOut(BaseModel):

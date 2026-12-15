@@ -16,10 +16,10 @@ def get_me(user: User = Depends(get_current_user)) -> User:
 
 
 @router.post("/avatar", response_model=UserOut)
-async def upload_avatar(
+def upload_avatar(
     file: UploadFile, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ) -> User:
-    user.avatar_path = await save_image(file)
+    user.avatar_path = save_image(db, user, file)
     db.commit()
     return user
 

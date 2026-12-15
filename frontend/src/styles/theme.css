@@ -568,3 +568,38 @@ a { color: var(--primary); }
   position: relative;
   z-index: 1;
 }
+
+/* ---------- Servidor acordando / fora do ar ---------- */
+.waking {
+  position: fixed;
+  top: calc(0.75rem + env(safe-area-inset-top));
+  left: 50%;
+  z-index: 60;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--primary);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  font-size: 0.9rem;
+}
+
+.waking__icon { flex-shrink: 0; color: var(--primary); animation: waking-spin 1.6s linear infinite; }
+@keyframes waking-spin { to { transform: rotate(360deg); } }
+
+.offline {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  text-align: center;
+}

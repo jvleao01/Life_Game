@@ -1,11 +1,22 @@
-from datetime import date, datetime, timezone
+import io
+from datetime import datetime, timezone
 
 import pytest
+from PIL import Image
+from sqlalchemy import select
 
 from app import clock
 from app.config import settings
+from app.models import StoredImage
 
-PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+
+def make_image(fmt="PNG", size=(40, 30), **save) -> bytes:
+    buffer = io.BytesIO()
+    Image.new("RGB", size, "red").save(buffer, fmt, **save)
+    return buffer.getvalue()
+
+
+PNG = make_image()
 
 
 @pytest.fixture(autouse=True)
@@ -49,12 +60,40 @@ def test_history_days_bounds(auth_client):
     assert auth_client.get("/history?days=366").status_code == 422
 
 
-def test_upload_png_ok(auth_client, upload_dir):
+def test_upload_is_stored_in_database_and_served(auth_client, client, db_session, upload_dir):
     response = auth_client.post("/uploads/image", files={"file": ("a.png", PNG, "image/png")})
     assert response.status_code == 201
     path = response.json()["path"]
-    assert path.startswith("/uploads/") and path.endswith(".png")
-    assert (upload_dir / path.removeprefix("/uploads/")).exists()
+    assert path.startswith("/uploads/") and path.endswith(".webp")
+    assert list(upload_dir.iterdir()) == []  # nada depende do disco do servidor
+    assert db_session.scalar(select(StoredImage)) is not None
+    served = client.get(path)
+    assert served.status_code == 200
+    assert served.headers["content-type"] == "image/webp"
+    assert Image.open(io.BytesIO(served.content)).size == (40, 30)
+
+
+def test_upload_is_shrunk_and_loses_metadata(auth_client, client):
+    exif = Image.Exif()
+    exif[0x0112] = 6  # foto tirada com o celular em pé
+    exif[0x010F] = "Marca do celular"
+    photo = make_image("JPEG", (3000, 2000), exif=exif)
+    path = auth_client.post("/uploads/image", files={"file": ("f.jpg", photo, "image/jpeg")}).json()["path"]
+    image = Image.open(io.BytesIO(client.get(path).content))
+    assert image.size == (341, 512)  # girada e reduzida
+    assert len(image.getexif()) == 0
+
+
+def test_old_images_on_disk_are_still_served(client, upload_dir):
+    name = "a" * 32 + ".png"
+    (upload_dir / name).write_bytes(PNG)
+    assert client.get(f"/uploads/{name}").content == PNG
+
+
+def test_unknown_or_unsafe_image_is_404(client, upload_dir):
+    (upload_dir / "segredo.txt").write_text("x")
+    for name in ("b" * 32 + ".webp", "segredo.txt", "..%2F.env"):
+        assert client.get(f"/uploads/{name}").status_code == 404
 
 
 def test_upload_rejects_text_and_big_file(auth_client):
