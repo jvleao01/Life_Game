@@ -419,8 +419,7 @@ a { color: var(--primary); }
 .task-row__meta { font-size: 0.85rem; }
 
 .attr-manage { position: relative; }
-.attr-manage__actions { position: absolute; top: 0.5rem; right: 0.5rem; display: flex; gap: 0.3rem; opacity: 0.85; }
-.attr-manage .attr-card__level { margin-right: 5.5rem; }
+.attr-manage__actions { position: absolute; top: 0.5rem; right: 0.5rem; display: flex; flex-direction: column; gap: 0.3rem; opacity: 0.85; }
 
 /* ---------- Histórico ---------- */
 .heatmap { display: grid; gap: 4px; grid-template-columns: repeat(7, 1fr); }
@@ -618,10 +617,7 @@ a { color: var(--primary); }
   .app-background { opacity: 0.5; }
 }
 
-@media (max-width: 639px) {
-  /* Gerenciar atributos: nível embaixo do nome e botões empilhados, para o nome caber inteiro. */
-  .attr-manage .attr-card { min-height: 8.1rem; }
-  .attr-manage .attr-card__top { display: grid; grid-template-columns: auto minmax(0, 1fr); padding-right: 2.75rem; row-gap: 0.2rem; }
-  .attr-manage .attr-card__level { grid-column: 2; margin-right: 0; font-size: 1rem; }
-  .attr-manage__actions { flex-direction: column; }
-}
+/* Gerenciar atributos: nível embaixo do nome e botões empilhados, para o nome caber sem partir. */
+.attr-manage .attr-card { min-height: 8.1rem; height: 100%; }
+.attr-manage .attr-card__top { display: grid; grid-template-columns: auto minmax(0, 1fr); padding-right: 2.75rem; row-gap: 0.2rem; }
+.attr-manage .attr-card__level { grid-column: 2; font-size: 1rem; }
