@@ -6,6 +6,13 @@ import ImageUpload from '../components/ImageUpload';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 
+const TIMEZONE_LABELS = {
+  'America/Sao_Paulo': 'São Paulo',
+  'America/Belem': 'Belém',
+  'America/Cuiaba': 'Cuiabá',
+  'America/Noronha': 'Fernando de Noronha',
+};
+
 const TIMEZONES = [
   'America/Sao_Paulo',
   'America/Manaus',
@@ -63,7 +70,7 @@ export default function Settings() {
           <span>Fuso horário (define quando o dia vira)</span>
           <select value={timezone} onChange={(e) => setTimezone(e.target.value)}>
             {tzOptions.map((tz) => (
-              <option key={tz} value={tz}>{tz.replace('America/', '').replace('_', ' ')}</option>
+              <option key={tz} value={tz}>{TIMEZONE_LABELS[tz] ?? tz.replace('America/', '').replace('_', ' ')}</option>
             ))}
           </select>
         </label>

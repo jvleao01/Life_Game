@@ -45,6 +45,8 @@ body {
   font-size: 16px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  /* Palavra maior que o espaço quebra de linha em vez de ser cortada. */
+  overflow-wrap: anywhere;
 }
 
 h1,
@@ -148,11 +150,12 @@ a { color: var(--primary); }
 .grid {
   display: grid;
   gap: 0.85rem;
-  grid-template-columns: 1fr;
+  /* minmax(0, ...): sem isso a coluna cresce até o texto mais longo e sai da tela. */
+  grid-template-columns: minmax(0, 1fr);
 }
 
-@media (min-width: 640px) { .grid--2 { grid-template-columns: repeat(2, 1fr); } }
-@media (min-width: 1000px) { .grid--3 { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 640px) { .grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1000px) { .grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 .btn {
   display: inline-flex;
@@ -166,6 +169,7 @@ a { color: var(--primary); }
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+  text-decoration: none;
   transition: background-color 0.15s ease, transform 0.1s ease;
 }
 
@@ -173,9 +177,9 @@ a { color: var(--primary); }
 .btn:disabled { opacity: 0.6; cursor: not-allowed; }
 .btn--primary { background: var(--primary); color: #fff; }
 .btn--primary:hover:not(:disabled) { background: var(--primary-hover); }
-.btn--ghost { background: transparent; color: var(--primary); border-color: var(--border); }
+.btn--ghost { background: var(--surface); color: var(--primary); border-color: var(--border); }
 .btn--ghost:hover:not(:disabled) { background: var(--primary-soft); }
-.btn--danger { background: transparent; color: var(--danger); border-color: var(--border); }
+.btn--danger { background: var(--surface); color: var(--danger); border-color: var(--border); }
 .btn--block { width: 100%; }
 .btn--icon { min-width: 44px; padding: 0.5rem; }
 
@@ -298,7 +302,7 @@ a { color: var(--primary); }
 /* ---------- Missões ---------- */
 .today__stats { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 
-.mission-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.mission-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
 
 .mission {
   position: relative;
@@ -408,7 +412,7 @@ a { color: var(--primary); }
 /* ---------- Listas de tarefas ---------- */
 .task-group { margin-bottom: 1.5rem; }
 .task-group__title { font-size: 1rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.6rem; }
-.task-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.task-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
 .task-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 0.75rem; border-left: 4px solid; }
 .task-row__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .task-row__title { font-weight: 600; }
@@ -475,12 +479,12 @@ a { color: var(--primary); }
 .dash-row {
   display: grid;
   gap: 1rem;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   margin-top: 1rem;
 }
 
 @media (min-width: 768px) {
-  .dash-row { grid-template-columns: 1fr 1fr; align-items: stretch; }
+  .dash-row { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
 }
 
 .dash-card { display: flex; flex-direction: column; gap: 0.85rem; }
@@ -489,7 +493,7 @@ a { color: var(--primary); }
 .dash-card__action { margin-top: auto; align-self: flex-start; }
 .dash-card__done { display: flex; align-items: center; gap: 0.5rem; margin: 0; color: #22c55e; font-weight: 600; }
 
-.pending-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; max-height: 260px; overflow-y: auto; }
+.pending-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; max-height: 260px; overflow-y: auto; }
 
 .pending-list__item {
   display: flex;
@@ -502,7 +506,7 @@ a { color: var(--primary); }
 }
 
 .pending-list__text { display: flex; flex-direction: column; min-width: 0; }
-.pending-list__title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pending-list__title { font-weight: 600; }
 .pending-list__meta { font-size: 0.8rem; }
 
 .week-stats { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
@@ -516,7 +520,7 @@ a { color: var(--primary); }
 .week-bars__label { font-size: 0.75rem; color: var(--muted); }
 
 /* ---------- Seletores por ícone (atributo) e por amostra (cor) ---------- */
-.attr-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 0.5rem; }
+.attr-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 0.5rem; }
 
 .attr-picker__option {
   display: flex;
@@ -524,7 +528,7 @@ a { color: var(--primary); }
   align-items: center;
   gap: 0.35rem;
   min-height: 84px;
-  padding: 0.55rem 0.3rem;
+  padding: 0.55rem 0.15rem;
   border: 2px solid var(--border);
   border-radius: 12px;
   background: var(--surface-2);
@@ -535,7 +539,7 @@ a { color: var(--primary); }
 }
 
 .attr-picker__option:active { transform: scale(0.97); }
-.attr-picker__name { font-size: 0.75rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.attr-picker__name { font-size: 0.7rem; line-height: 1.25; max-width: 100%; text-align: center; }
 
 .color-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 0.5rem; }
 
@@ -602,4 +606,22 @@ a { color: var(--primary); }
   gap: 0.75rem;
   padding: 1rem;
   text-align: center;
+}
+
+/* ---------- Ajustes para celular ---------- */
+@media (max-width: 767px) {
+  /* Abaixo de 16px o iPhone dá zoom ao tocar no campo e a página fica cortada dos lados. */
+  .field input,
+  .field select { font-size: 16px; }
+
+  /* Fundo mais discreto: na tela estreita o texto passa por cima da parte clara da onda. */
+  .app-background { opacity: 0.5; }
+}
+
+@media (max-width: 639px) {
+  /* Gerenciar atributos: nível embaixo do nome e botões empilhados, para o nome caber inteiro. */
+  .attr-manage .attr-card { min-height: 8.1rem; }
+  .attr-manage .attr-card__top { display: grid; grid-template-columns: auto minmax(0, 1fr); padding-right: 2.75rem; row-gap: 0.2rem; }
+  .attr-manage .attr-card__level { grid-column: 2; margin-right: 0; font-size: 1rem; }
+  .attr-manage__actions { flex-direction: column; }
 }

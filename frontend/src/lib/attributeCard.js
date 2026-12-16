@@ -12,6 +12,7 @@ const PALETTE = {
   light: { top: '#ffffff', bottom: '#eeeef1', text: '#18181b', muted: '#52525b', track: '#dcdce0' },
 };
 
+const MAX_NAME = 28;
 const FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 
 function escapeXml(text) {
@@ -43,7 +44,9 @@ export function attributeCardSrc(attribute, theme = 'dark') {
   const pct = needed > 0 ? Math.min(1, Math.max(0, into / needed)) : 0;
   const barX = 48;
   const barW = W - barX * 2;
-  const fontSize = name.length > 11 ? 38 : 46;
+  // O nome encolhe para caber na largura do cartão; os muito longos são abreviados (a legenda mostra inteiro).
+  const shown = name.length > MAX_NAME ? `${name.slice(0, MAX_NAME - 1)}…` : name;
+  const fontSize = Math.min(46, Math.floor((W - 48) / (shown.length * 0.6)));
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <defs>
@@ -61,7 +64,7 @@ export function attributeCardSrc(attribute, theme = 'dark') {
   <rect x="3" y="3" width="${W - 6}" height="${H - 6}" rx="22" fill="none" stroke="${color}" stroke-opacity="0.55" stroke-width="6"/>
   <circle cx="${W / 2}" cy="170" r="92" fill="${color}" fill-opacity="0.14" stroke="${color}" stroke-opacity="0.5" stroke-width="3"/>
   ${iconMarkup(attribute.icon, color, 104, W / 2 - 52, 118)}
-  <text x="${W / 2}" y="328" text-anchor="middle" font-family="${FONT}" font-size="${fontSize}" font-weight="700" fill="${p.text}">${escapeXml(name)}</text>
+  <text x="${W / 2}" y="328" text-anchor="middle" font-family="${FONT}" font-size="${fontSize}" font-weight="700" fill="${p.text}">${escapeXml(shown)}</text>
   <text x="${W / 2}" y="392" text-anchor="middle" font-family="${FONT}" font-size="40" font-weight="800" fill="${color}">Nv. ${level}</text>
   <rect x="${barX}" y="430" width="${barW}" height="18" rx="9" fill="${p.track}"/>
   <rect x="${barX}" y="430" width="${Math.max(pct > 0 ? 18 : 0, barW * pct)}" height="18" rx="9" fill="${color}"/>

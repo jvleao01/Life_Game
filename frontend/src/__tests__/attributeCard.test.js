@@ -43,3 +43,20 @@ test('uploaded image is used as the card', () => {
 test('subtitle summarizes level and xp', () => {
   expect(attributeSubtitle(mente)).toBe('Nv. 3 · 40 / 520 XP');
 });
+
+test('long names shrink to fit inside the card', () => {
+  const size = (name) => {
+    const svg = decode(attributeCardSrc({ ...mente, name }, 'dark'));
+    return Number(svg.match(/font-size="([\d.]+)" font-weight="700"/)[1]);
+  };
+  expect(size('Mente')).toBe(46);
+  for (const name of ['Relacionamento', 'Espiritualidade e Fé', 'Organização da casa nova']) {
+    expect(size(name) * name.length * 0.6).toBeLessThanOrEqual(392); // 440 menos as bordas
+  }
+});
+
+test('very long names are shortened on the card', () => {
+  const svg = decode(attributeCardSrc({ ...mente, name: 'A'.repeat(50) }, 'dark'));
+  expect(svg).toContain(`${'A'.repeat(27)}…`);
+  expect(svg).not.toContain('A'.repeat(28));
+});
