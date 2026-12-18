@@ -634,3 +634,36 @@ a { color: var(--primary); }
 .invite-banner__item p { margin: 0; }
 .invite-banner__actions { display: flex; gap: 0.5rem; }
 .tag { display: inline-block; margin-left: 0.5rem; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600; vertical-align: middle; background: rgba(236, 72, 153, 0.15); color: #EC4899; }
+
+/* Calendário */
+.cal-header { justify-content: center; gap: 0.75rem; }
+.cal-header h1 { min-width: 11rem; text-align: center; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.35rem; }
+.cal-weekday { text-align: center; font-size: 0.75rem; font-weight: 600; padding-bottom: 0.25rem; }
+.cal-day {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; min-height: 4.75rem; min-width: 0;
+  padding: 0.4rem; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: inherit;
+  font: inherit; text-align: left; cursor: pointer; overflow: hidden;
+}
+.cal-day:hover { border-color: var(--primary); }
+.cal-day--today .cal-day__number { background: var(--primary); color: #fff; }
+.cal-day--selected { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.cal-day__number { display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; border-radius: 999px; font-weight: 600; font-size: 0.85rem; }
+.cal-day__count { font-size: 0.7rem; padding: 0 0.4rem; border-radius: 999px; background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+.cal-day__date {
+  display: block; max-width: 100%; font-size: 0.7rem; padding: 0.05rem 0.3rem; border-radius: 6px;
+  background: rgba(236, 72, 153, 0.18); color: #EC4899; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cal-detail { margin-top: 1rem; }
+.cal-detail__header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
+.cal-detail__header h2 { margin: 0; font-size: 1.1rem; }
+.cal-detail__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.cal-task { display: flex; align-items: center; gap: 0.5rem; color: var(--attr); }
+.cal-task__title { color: var(--text); flex: 1; min-width: 0; }
+.cal-task--done .cal-task__title { text-decoration: line-through; color: var(--muted); }
+.cal-task__dot { width: 0.6rem; height: 0.6rem; border-radius: 999px; background: var(--attr); flex: none; }
+@media (max-width: 480px) {
+  .cal-grid { gap: 0.2rem; }
+  .cal-day { min-height: 3.6rem; padding: 0.25rem; }
+  .cal-day__date { font-size: 0.6rem; }
+}

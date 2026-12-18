@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import Layout from '../components/Layout';
 
-const LABELS = ['Painel', 'Hoje', 'Tarefas', 'Atributos', 'Histórico', 'Ajustes'];
+const LABELS = ['Painel', 'Hoje', 'Calendário', 'Tarefas', 'Atributos', 'Histórico', 'Ajustes'];
 
 function renderAt(path) {
   return render(

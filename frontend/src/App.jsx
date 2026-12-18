@@ -4,6 +4,7 @@ import Layout from './components/Layout';
 import ServerWaking from './components/ServerWaking';
 import { useAuth } from './context/AuthContext';
 import Attributes from './pages/Attributes';
+import Calendar from './pages/Calendar';
 import Dashboard from './pages/Dashboard';
 import History from './pages/History';
 import Login from './pages/Login';
@@ -44,6 +45,7 @@ export default function App() {
       >
         <Route index element={<Dashboard />} />
         <Route path="hoje" element={<Today />} />
+        <Route path="calendario" element={<Calendar />} />
         <Route path="tarefas" element={<Tasks />} />
         <Route path="atributos" element={<Attributes />} />
         <Route path="historico" element={<History />} />

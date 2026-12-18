@@ -1,5 +1,5 @@
 import {
-  CalendarCheck, ChartLine, Gamepad2, LayoutDashboard, ListTodo, Settings, Shapes,
+  CalendarCheck, CalendarDays, ChartLine, Gamepad2, LayoutDashboard, ListTodo, Settings, Shapes,
 } from 'lucide-react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
@@ -8,6 +8,7 @@ import PillNav from './PillNav/PillNav';
 const PAGES = [
   { label: 'Painel', href: '/', Icon: LayoutDashboard },
   { label: 'Hoje', href: '/hoje', Icon: CalendarCheck },
+  { label: 'Calendário', href: '/calendario', Icon: CalendarDays },
   { label: 'Tarefas', href: '/tarefas', Icon: ListTodo },
   { label: 'Atributos', href: '/atributos', Icon: Shapes },
   { label: 'Histórico', href: '/historico', Icon: ChartLine },
@@ -74,7 +75,7 @@ export default function Layout() {
           size="lg"
           collapse="never"
           ariaLabel="Navegação do celular"
-          style={{ '--pn-x': '12px' }} /* 6 pílulas de 44px cabem em telas de 320px */
+          style={{ '--pn-x': '9px' }} /* 7 pílulas de 38px cabem em telas de 320px */
         />
       </div>
     </div>
