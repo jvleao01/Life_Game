@@ -139,3 +139,49 @@ def test_partner_cannot_see_other_personal_attributes(couple):
         "/tasks", json={"title": "Ler", "attribute_id": mente["id"], "recurrence_type": "daily"}
     ).json()
     assert personal["id"] not in [t["id"] for t in maria.get("/tasks").json()]
+
+
+def test_end_gives_each_a_copy_with_current_xp(couple, db_session):
+    joao, maria = couple
+    attr = db_session.get(Attribute, shared_id(joao))
+    attr.xp_total = 42
+    db_session.commit()
+
+    assert joao.delete("/partner").status_code == 204
+
+    joao_rel, maria_rel = relationship_attrs(joao), relationship_attrs(maria)
+    assert len(joao_rel) == 1 and len(maria_rel) == 1
+    assert joao_rel[0]["id"] != maria_rel[0]["id"]
+    assert joao_rel[0]["xp_total"] == maria_rel[0]["xp_total"] == 42
+    assert not joao_rel[0]["shared"]
+    assert joao.get("/partner").json()["partner"] is None
+    assert maria.get("/partner").json()["partner"] is None
+    assert maria.delete("/partner").status_code == 404
+
+
+def test_after_end_shared_tasks_gone(couple):
+    joao, maria = couple
+    together = make_shared_task(joao, title="Caminhar", mode="together")
+    mine = make_shared_task(joao, title="Ligar")
+    joao.delete("/partner")
+
+    for c in (joao, maria):
+        assert together["id"] not in [t["id"] for t in c.get("/today").json()["tasks"]]
+    body = {"title": "X", "attribute_id": together["attribute_id"], "recurrence_type": "daily"}
+    assert maria.patch(f"/tasks/{together['id']}", json=body).status_code == 404
+
+    joao_tasks = {t["id"]: t for t in joao.get("/tasks").json()}
+    assert joao_tasks[mine["id"]]["attribute_id"] == relationship_attrs(joao)[0]["id"]
+    assert mine["id"] not in [t["id"] for t in maria.get("/tasks").json()]
+
+
+def test_new_couple_starts_at_zero_again(couple, db_session):
+    joao, maria = couple
+    attr = db_session.get(Attribute, shared_id(joao))
+    attr.xp_total = 300
+    db_session.commit()
+    joao.delete("/partner")
+
+    make_couple(joao, maria)
+    rel = relationship_attrs(joao)
+    assert len(rel) == 1 and rel[0]["shared"] and rel[0]["xp_total"] == 0

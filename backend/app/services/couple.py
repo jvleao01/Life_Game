@@ -6,7 +6,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.models import Attribute, Couple, CoupleInvite, Task, User
+from app.models import Attribute, Couple, CoupleInvite, Task, User, utcnow
 
 SHARED_ATTRIBUTE = {"name": "Relacionamento", "color": "#EC4899", "icon": "Heart"}
 
@@ -146,4 +146,36 @@ def decline_invite(db: Session, user: User, invite_id: int) -> None:
 
 def cancel_invite(db: Session, user: User, invite_id: int) -> None:
     _pending_invite(db, invite_id, from_user_id=user.id).status = "cancelled"
+    db.commit()
+
+
+def end_couple(db: Session, user: User) -> None:
+    """Cada um fica com uma cópia do atributo (XP atual); as tarefas do casal são arquivadas."""
+    couple = active_couple(db, user)
+    if couple is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Você não tem um parceiro(a)")
+    shared = db.get(Attribute, couple.attribute_id)
+    tasks = list(db.scalars(select(Task).where(Task.attribute_id == shared.id, Task.archived.is_(False))))
+    for member_id in (couple.user_a_id, couple.user_b_id):
+        copy = Attribute(
+            user_id=member_id,
+            name=shared.name,
+            color=shared.color,
+            icon=shared.icon,
+            image_path=shared.image_path,
+            xp_total=shared.xp_total,
+            level=shared.level,
+            last_activity_date=shared.last_activity_date,
+            is_default=True,
+        )
+        db.add(copy)
+        db.flush()
+        for task in tasks:
+            if task.mode == "self" and task.user_id == member_id:
+                task.attribute_id = copy.id
+    for task in tasks:
+        if task.mode != "self":
+            task.archived = True
+    shared.archived = True
+    couple.ended_at = utcnow()
     db.commit()

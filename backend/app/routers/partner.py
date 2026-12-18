@@ -57,3 +57,9 @@ def decline(invite_id: int, user: User = Depends(get_current_user), db: Session 
 def cancel(invite_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     couples.cancel_invite(db, user, invite_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.delete("", status_code=status.HTTP_204_NO_CONTENT)
+def end(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    couples.end_couple(db, user)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
