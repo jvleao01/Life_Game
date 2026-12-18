@@ -123,3 +123,39 @@ def test_undo_together_reverts_award(couple):
     seen = today_task(joao, task["id"])
     assert (seen["completed"], seen["my_mark"], seen["partner_mark"]) == (False, True, False)
     assert streak(joao) == 0
+
+
+def test_couple_decay_applied_once(couple, fake_clock, db_session):
+    from app.game.decay import decay_losses
+    from app.models import XpEvent
+
+    joao, maria = couple
+    attr_id = shared_id(joao)
+    last = MONDAY - timedelta(days=10)
+    attr = db_session.get(Attribute, attr_id)
+    attr.xp_total, attr.last_activity_date = 500, last
+    db_session.commit()
+    expected = -sum(loss for _, loss in decay_losses(500, last, MONDAY, MONDAY + timedelta(days=1)))
+    assert expected < 0
+
+    fake_clock.go(MONDAY + timedelta(days=1))
+    maria.get("/dashboard")  # a convidada abre o app primeiro
+    joao.get("/dashboard")
+    maria.get("/dashboard")
+
+    db_session.expire_all()
+    deltas = db_session.scalars(
+        select(XpEvent.delta).where(XpEvent.attribute_id == attr_id, XpEvent.reason == "decay")
+    ).all()
+    assert sum(deltas) == expected
+    assert shared_xp(maria) == 500 + expected
+
+
+def test_couple_decay_runs_when_only_invitee_opens(couple, fake_clock, db_session):
+    _, maria = couple
+    attr = db_session.get(Attribute, shared_id(maria))
+    attr.xp_total, attr.last_activity_date = 500, MONDAY - timedelta(days=10)
+    db_session.commit()
+    fake_clock.go(MONDAY + timedelta(days=1))
+    maria.get("/dashboard")  # como o resto do app, a queda roda ao abrir painel/missões/histórico
+    assert shared_xp(maria) < 500

@@ -14,7 +14,7 @@ from app.game.leveling import level_info
 from app.game.recurrence import is_due
 from app.game.streak import current_streak
 from app.game.streak import streak_multiplier
-from app.models import Attribute, CompletionCredit, Task, TaskCompletion, TaskMark, User, XpEvent
+from app.models import Attribute, CompletionCredit, Couple, Task, TaskCompletion, TaskMark, User, XpEvent
 from app.routers.common import not_found, owned_task
 from app.services.couple import active_couple, partner_id, shared_attribute_id, visible_tasks
 
@@ -41,36 +41,59 @@ def active_attributes(db: Session, user: User) -> list[Attribute]:
     )
 
 
-def apply_decay(db: Session, user: User, today: date) -> None:
-    """Processa a queda dos dias ainda não processados, de forma idempotente.
-
-    `user.last_decay_date` é o último dia já processado; processamos
-    [last_decay_date + 1, today) e marcamos ontem como processado.
-    """
+def _claim_days(db: Session, model, row_id: int, previous: date | None, today: date) -> date | None:
+    """Reserva os dias [previous + 1, today) para uma só requisição; devolve o primeiro, ou None."""
     yesterday = today - timedelta(days=1)
-    if user.last_decay_date is None:
-        user.last_decay_date = yesterday
-        db.commit()
-        return
-    previous = user.last_decay_date
-    start = previous + timedelta(days=1)
-    if start > yesterday:
-        return
-    # Reserva o processamento: só uma requisição concorrente consegue mover a data.
+    if previous is None or previous + timedelta(days=1) > yesterday:
+        return None
     claimed = db.execute(
-        update(User)
-        .where(User.id == user.id, User.last_decay_date == previous)
+        update(model)
+        .where(model.id == row_id, model.last_decay_date == previous)
         .values(last_decay_date=yesterday)
         .execution_options(synchronize_session=False)
     ).rowcount
     if claimed != 1:
         db.rollback()  # outra requisição já processou; recarrega o estado atual
+        return None
+    return previous + timedelta(days=1)
+
+
+def _decay_attribute(db: Session, attr: Attribute, start: date, today: date) -> None:
+    for day, loss in decay_losses(attr.xp_total, attr.last_activity_date, start, today):
+        _add_xp(db, attr, -loss, "decay", day)
+
+
+def apply_couple_decay(db: Session, couple: Couple, today: date) -> None:
+    """Queda do atributo do casal: uma vez por dia, seja qual for o parceiro que abriu o app."""
+    start = _claim_days(db, Couple, couple.id, couple.last_decay_date, today)
+    if start is None:
         return
-    for attr in active_attributes(db, user):
-        for day, loss in decay_losses(attr.xp_total, attr.last_activity_date, start, today):
-            _add_xp(db, attr, -loss, "decay", day)
-    user.last_decay_date = yesterday
+    _decay_attribute(db, db.get(Attribute, couple.attribute_id), start, today)
+    couple.last_decay_date = today - timedelta(days=1)
     db.commit()
+
+
+def apply_decay(db: Session, user: User, today: date) -> None:
+    """Processa a queda dos dias ainda não processados, de forma idempotente.
+
+    `user.last_decay_date` é o último dia já processado; processamos
+    [last_decay_date + 1, today) e marcamos ontem como processado.
+    O atributo do casal tem o próprio controle (apply_couple_decay).
+    """
+    couple = active_couple(db, user)
+    if user.last_decay_date is None:
+        user.last_decay_date = today - timedelta(days=1)
+        db.commit()
+    else:
+        start = _claim_days(db, User, user.id, user.last_decay_date, today)
+        if start is not None:
+            for attr in active_attributes(db, user):
+                if couple is None or attr.id != couple.attribute_id:
+                    _decay_attribute(db, attr, start, today)
+            user.last_decay_date = today - timedelta(days=1)
+            db.commit()
+    if couple is not None:
+        apply_couple_decay(db, couple, today)
 
 
 def _active_days_of(db: Session, user_id: int) -> set[date]:
