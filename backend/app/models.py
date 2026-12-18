@@ -58,6 +58,10 @@ class Task(Base):
     icon: Mapped[str | None] = mapped_column(String(40), default=None)
     image_path: Mapped[str | None] = mapped_column(String(255), default=None)
     archived: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Tarefas do casal: self | partner | together | date.
+    mode: Mapped[str] = mapped_column(String(10), default="self", server_default="self")
+    assignee_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), default=None)
+    due_time: Mapped[str | None] = mapped_column(String(5), default=None)  # "HH:MM", só em encontros
 
     attribute: Mapped[Attribute] = relationship()
 
@@ -77,6 +81,57 @@ class TaskCompletion(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     task: Mapped[Task] = relationship()
+
+
+class CompletionCredit(Base):
+    """Quem teve o dia contado para a sequência por uma conclusão (nas tarefas do casal, os dois)."""
+
+    __tablename__ = "completion_credits"
+    __table_args__ = (UniqueConstraint("completion_id", "user_id", name="uq_credit_completion_user"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    completion_id: Mapped[int] = mapped_column(ForeignKey("task_completions.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    date: Mapped[date] = mapped_column(Date, index=True)
+
+
+class TaskMark(Base):
+    """A parte de cada um numa tarefa "Juntos": ela só conclui quando os dois marcam."""
+
+    __tablename__ = "task_marks"
+    __table_args__ = (UniqueConstraint("task_id", "user_id", "date", name="uq_mark_task_user_date"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    date: Mapped[date] = mapped_column(Date)
+
+
+class CoupleInvite(Base):
+    __tablename__ = "couple_invites"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    from_user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    to_user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    status: Mapped[str] = mapped_column(String(10), default="pending")  # pending|accepted|declined|cancelled
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    from_user: Mapped[User] = relationship(foreign_keys=[from_user_id])
+    to_user: Mapped[User] = relationship(foreign_keys=[to_user_id])
+
+
+class Couple(Base):
+    """Parceria ativa (ended_at nulo) e o atributo Relacionamento que os dois compartilham."""
+
+    __tablename__ = "couples"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_a_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)  # quem convidou
+    user_b_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    attribute_id: Mapped[int] = mapped_column(ForeignKey("attributes.id"))
+    last_decay_date: Mapped[date | None] = mapped_column(Date, default=None)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
 
 
 class StoredImage(Base):
