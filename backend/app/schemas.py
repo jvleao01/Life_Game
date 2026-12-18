@@ -173,6 +173,9 @@ class TodayTask(TaskOut):
     attribute: AttributeBrief
     completed: bool
     xp_awarded: int | None
+    requested_by: str | None = None  # quem pediu, nas tarefas "Parceiro(a)"
+    my_mark: bool = False  # "Juntos": eu já marquei hoje
+    partner_mark: bool = False  # "Juntos": o parceiro já marcou hoje
 
 
 class TodayOut(BaseModel):
@@ -180,10 +183,12 @@ class TodayOut(BaseModel):
     streak: int
     multiplier: float
     tasks: list[TodayTask]
+    partner_name: str | None = None
 
 
 class CompleteOut(BaseModel):
-    xp_awarded: int
+    xp_awarded: int | None
+    waiting: bool = False  # "Juntos" marcada só por um: falta o parceiro
     attribute: AttributeOut
 
 

@@ -26,3 +26,100 @@ def test_history_series_includes_partner_xp(couple):
     key = str(shared_id(maria))
     assert [p["attributes"][key] for p in history["series"]] == [0, 21]
     assert [d["count"] for d in history["completion_days"]] == [0, 0]  # o crédito é do João
+
+
+def today_task(client, task_id: int) -> dict | None:
+    return next((t for t in client.get("/today").json()["tasks"] if t["id"] == task_id), None)
+
+
+def streak(client) -> int:
+    return client.get("/dashboard").json()["streak"]
+
+
+def test_partner_task_appears_only_for_assignee(couple):
+    joao, maria = couple
+    task = make_shared_task(joao, title="Massagem", mode="partner")
+    seen = today_task(maria, task["id"])
+    assert seen is not None and seen["requested_by"] == "Joao"
+    assert today_task(joao, task["id"]) is None
+
+
+def test_partner_cannot_complete_others_self_task(couple):
+    joao, maria = couple
+    task = make_shared_task(joao, title="Ligar")
+    assert complete(maria, task["id"]).status_code == 404
+    assert shared_xp(joao) == 0
+
+
+def test_together_waits_for_both(couple):
+    joao, maria = couple
+    task = make_shared_task(joao, title="Caminhar", mode="together")
+    first = complete(joao, task["id"])
+    assert first.status_code == 201, first.text
+    assert first.json()["waiting"] is True and first.json()["xp_awarded"] is None
+    assert shared_xp(joao) == 0
+    assert today_task(maria, task["id"])["partner_mark"] is True
+
+    second = complete(maria, task["id"]).json()
+    assert second["waiting"] is False and second["xp_awarded"] == 21
+    assert shared_xp(joao) == 21
+    assert today_task(joao, task["id"])["completed"] is True
+    assert today_task(maria, task["id"])["completed"] is True
+
+
+def test_together_second_mark_after_completion_is_noop(couple):
+    joao, maria = couple
+    task = make_shared_task(joao, mode="together")
+    complete(joao, task["id"])
+    complete(maria, task["id"])
+    assert complete(joao, task["id"]).status_code == 409
+    assert shared_xp(joao) == 21
+
+
+def test_together_counts_streak_for_both_only_when_complete(couple):
+    joao, maria = couple
+    task = make_shared_task(joao, mode="together")
+    complete(joao, task["id"])
+    assert streak(joao) == 0
+    complete(maria, task["id"])
+    assert streak(joao) == 1 and streak(maria) == 1
+
+
+def test_together_uses_lower_streak(couple, fake_clock):
+    joao, maria = couple
+    mente = next(a for a in joao.get("/attributes").json() if a["name"] == "Mente")
+    solo = joao.post("/tasks", json={"title": "Ler", "attribute_id": mente["id"], "recurrence_type": "daily"}).json()
+    for back in (3, 2, 1):
+        fake_clock.go(MONDAY - timedelta(days=back))
+        assert complete(joao, solo["id"]).status_code == 201
+    fake_clock.go(MONDAY)
+
+    task = make_shared_task(joao, mode="together")
+    complete(joao, task["id"])
+    assert complete(maria, task["id"]).json()["xp_awarded"] == 21  # menor sequência (Maria, 1), não 24
+
+
+def test_date_one_marks_counts_for_both(couple):
+    joao, maria = couple
+    task = make_shared_task(
+        maria, title="Jantar", mode="date", recurrence_type="once", due_date=MONDAY.isoformat(), due_time="20:00"
+    )
+    assert today_task(joao, task["id"])["due_time"] == "20:00"
+    assert complete(maria, task["id"]).json()["xp_awarded"] == 21
+    assert today_task(joao, task["id"])["completed"] is True
+    assert streak(joao) == 1
+    assert joao.delete(f"/today/{task['id']}/complete").status_code == 200
+    assert shared_xp(joao) == 0
+    assert streak(joao) == 0 and streak(maria) == 0
+
+
+def test_undo_together_reverts_award(couple):
+    joao, maria = couple
+    task = make_shared_task(joao, mode="together")
+    complete(joao, task["id"])
+    complete(maria, task["id"])
+    assert maria.delete(f"/today/{task['id']}/complete").status_code == 200
+    assert shared_xp(joao) == 0
+    seen = today_task(joao, task["id"])
+    assert (seen["completed"], seen["my_mark"], seen["partner_mark"]) == (False, True, False)
+    assert streak(joao) == 0
