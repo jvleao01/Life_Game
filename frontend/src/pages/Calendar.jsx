@@ -20,6 +20,12 @@ function todayIso() {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+/** Dia que fica selecionado ao abrir um mês: hoje, se for o mês atual, senão o dia 1. */
+function defaultDay(year, month) {
+  const today = todayIso();
+  return today.startsWith(monthKey(year, month)) ? today : `${monthKey(year, month)}-01`;
+}
+
 function dayLabel(iso) {
   const [, m, d] = iso.split('-').map(Number);
   return `${d} de ${MONTHS[m - 1]}`;
@@ -90,10 +96,9 @@ export default function Calendar() {
   const close = useCallback(() => setScheduling(false), []);
 
   function shift(delta) {
-    setView(({ year, month }) => {
-      const d = new Date(year, month + delta, 1);
-      return { year: d.getFullYear(), month: d.getMonth() };
-    });
+    const d = new Date(view.year, view.month + delta, 1);
+    setView({ year: d.getFullYear(), month: d.getMonth() });
+    setSelected(defaultDay(d.getFullYear(), d.getMonth()));
   }
 
   async function scheduleDate(form) {
@@ -112,7 +117,10 @@ export default function Calendar() {
     });
     setScheduling(false);
     setSelected(form.due_date);
-    load();
+    // Encontro em outro mês: o calendário vai até ele (a troca de mês já recarrega).
+    const [y, m] = form.due_date.split('-').map(Number);
+    if (monthKey(y, m - 1) === key) load();
+    else setView({ year: y, month: m - 1 });
   }
 
   const title = `${capitalize(MONTHS[view.month])} de ${view.year}`;

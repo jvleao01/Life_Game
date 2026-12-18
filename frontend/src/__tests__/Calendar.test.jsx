@@ -86,3 +86,29 @@ test('schedules a date on the selected day', async () => {
     },
   });
 });
+
+test('changing month selects its first day', async () => {
+  mockMonths();
+  render(<Calendar />);
+  await screen.findByRole('heading', { name: 'Dezembro de 2026' });
+  await userEvent.click(screen.getByRole('button', { name: 'Próximo mês' }));
+  expect(await screen.findByRole('region', { name: 'Tarefas de 1 de janeiro' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Marcar encontro' })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Mês anterior' }));
+  expect(await screen.findByRole('region', { name: 'Tarefas de 17 de dezembro' })).toBeInTheDocument();
+});
+
+test('scheduling in another month moves the calendar there', async () => {
+  mockMonths();
+  render(<Calendar />);
+  await screen.findByRole('heading', { name: 'Dezembro de 2026' });
+  await userEvent.click(screen.getByRole('button', { name: 'Marcar encontro' }));
+  const dialog = screen.getByRole('dialog');
+  const dateInput = within(dialog).getByLabelText('Data');
+  await userEvent.clear(dateInput);
+  await userEvent.type(dateInput, '2027-02-14');
+  await userEvent.type(within(dialog).getByLabelText('Título'), 'Viagem');
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+  expect(await screen.findByRole('heading', { name: 'Fevereiro de 2027' })).toBeInTheDocument();
+  expect(await screen.findByRole('region', { name: 'Tarefas de 14 de fevereiro' })).toBeInTheDocument();
+});

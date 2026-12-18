@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
+from app import clock
 from app.db import get_db
 from app.models import Task, User
 from app.routers.common import owned_attribute, owned_task
@@ -40,7 +41,7 @@ def list_tasks(user: User = Depends(get_current_user), db: Session = Depends(get
 
 @router.post("", response_model=TaskOut, status_code=status.HTTP_201_CREATED)
 def create_task(body: TaskIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    task = Task(user_id=user.id, **_couple_fields(db, user, body, user.id))
+    task = Task(user_id=user.id, created_on=clock.today_for(user), **_couple_fields(db, user, body, user.id))
     db.add(task)
     db.commit()
     return task

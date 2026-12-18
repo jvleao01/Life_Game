@@ -46,8 +46,10 @@ def test_0003_backfills_credits_and_mode(tmp_path, monkeypatch):
     with engine.connect() as conn:
         credits = conn.execute(text("SELECT completion_id, user_id, date FROM completion_credits")).all()
         mode = conn.execute(text("SELECT mode FROM tasks WHERE id = 1")).scalar_one()
+        created_on = conn.execute(text("SELECT created_on FROM tasks WHERE id = 1")).scalar_one()
     assert [tuple(map(str, row)) for row in credits] == [("5", "1", "2026-12-10")]
     assert mode == "self"
+    assert created_on is None  # tarefas antigas: data de criação desconhecida
 
     command.downgrade(cfg, "0002")
     engine.dispose()

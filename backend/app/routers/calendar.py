@@ -18,7 +18,7 @@ router = APIRouter(prefix="/calendar", tags=["calendar"])
 
 @router.get("", response_model=CalendarOut)
 def get_calendar(
-    month: str = Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$"),
+    month: str = Query(pattern=r"^[1-9]\d{3}-(0[1-9]|1[0-2])$"),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> CalendarOut:
@@ -52,7 +52,9 @@ def get_calendar(
                         completed=(t.id, day) in done,
                     )
                     for t in tasks
-                    if is_due(t.recurrence_type, t.weekdays, t.due_date, day)
+                    # Antes de a tarefa existir não há "não feita" a mostrar.
+                    if (t.created_on is None or day >= t.created_on)
+                    and is_due(t.recurrence_type, t.weekdays, t.due_date, day)
                 ],
             )
             for day in days

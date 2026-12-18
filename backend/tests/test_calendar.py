@@ -13,7 +13,9 @@ def test_calendar_month_shape(couple):
     data = joao.get("/calendar?month=2026-12").json()
     assert data["month"] == "2026-12"
     assert len(data["days"]) == 31 and data["days"][0]["date"] == "2026-12-01"
-    assert all(task["id"] in [t["id"] for t in d["tasks"]] for d in data["days"])
+    # A tarefa diária aparece de 14/12 (dia em que foi criada) até o fim do mês.
+    with_task = [d["date"] for d in data["days"] if task["id"] in [t["id"] for t in d["tasks"]]]
+    assert with_task == [f"2026-12-{n:02d}" for n in range(14, 32)]
 
 
 def test_calendar_shows_date_on_its_day_for_both(couple):
@@ -50,3 +52,18 @@ def test_calendar_partner_flags(auth_client, other_auth_client):
     make_couple(auth_client, other_auth_client)
     data = auth_client.get("/calendar?month=2026-12").json()
     assert data["has_partner"] is True and data["couple_attribute_id"] == shared_id(auth_client)
+
+
+def test_calendar_hides_task_before_it_was_created(couple, fake_clock):
+    from datetime import timedelta
+
+    joao, _ = couple
+    task = make_shared_task(joao, title="Bilhete")
+    data = joao.get("/calendar?month=2026-12").json()
+    assert task["id"] not in [t["id"] for t in day(data, "2026-12-13")["tasks"]]
+    assert task["id"] in [t["id"] for t in day(data, MONDAY.isoformat())["tasks"]]
+    assert task["id"] in [t["id"] for t in day(data, (MONDAY + timedelta(days=1)).isoformat())["tasks"]]
+
+
+def test_calendar_year_zero_is_invalid(auth_client):
+    assert auth_client.get("/calendar?month=0000-01").status_code == 422

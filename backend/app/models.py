@@ -62,6 +62,8 @@ class Task(Base):
     mode: Mapped[str] = mapped_column(String(10), default="self", server_default="self")
     assignee_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), default=None)
     due_time: Mapped[str | None] = mapped_column(String(5), default=None)  # "HH:MM", só em encontros
+    # Dia de criação no fuso de quem criou; nulo nas tarefas anteriores a esta coluna.
+    created_on: Mapped[date | None] = mapped_column(Date, default=None)
 
     attribute: Mapped[Attribute] = relationship()
 
