@@ -16,7 +16,8 @@ router = APIRouter(prefix="/today", tags=["today"])
 def get_today(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> TodayOut:
     today = clock.today_for(user)
     progress.apply_decay(db, user, today)
-    done = progress.completions_on(db, user, today)
+    due = progress.due_tasks(db, user, today)
+    done = progress.completions_on(db, [t.id for t in due], today)
     streak = progress.streak_for(db, user, today)
     tasks = [
         TodayTask(
@@ -25,7 +26,7 @@ def get_today(user: User = Depends(get_current_user), db: Session = Depends(get_
             completed=t.id in done,
             xp_awarded=done[t.id].xp_awarded if t.id in done else None,
         )
-        for t in progress.due_tasks(db, user, today)
+        for t in due
     ]
     # Bônus que a próxima conclusão de hoje receberia.
     next_streak = streak if today in progress.active_days(db, user) else streak + 1

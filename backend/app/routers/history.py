@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app import clock
 from app.db import get_db
-from app.models import TaskCompletion, User, XpEvent
+from app.models import CompletionCredit, User, XpEvent
 from app.schemas import CompletionDay, HistoryOut, SeriesPoint
 from app.security import get_current_user
 from app.services import progress
@@ -25,19 +25,21 @@ def get_history(
     start = today - timedelta(days=days - 1)
     dates = [start + timedelta(days=i) for i in range(days)]
 
+    # Conclusões que contaram para o usuário (nas do casal, as do parceiro também contam para os dois).
     counts = dict(
         db.execute(
-            select(TaskCompletion.date, func.count())
-            .where(TaskCompletion.user_id == user.id, TaskCompletion.date >= start)
-            .group_by(TaskCompletion.date)
+            select(CompletionCredit.date, func.count())
+            .where(CompletionCredit.user_id == user.id, CompletionCredit.date >= start)
+            .group_by(CompletionCredit.date)
         ).all()
     )
 
     # XP no fim de cada dia = XP atual - soma dos eventos posteriores a esse dia.
     attrs = progress.active_attributes(db, user)
+    # Por atributo, não por usuário: o atributo do casal recebe XP dos dois.
     events = db.execute(
         select(XpEvent.attribute_id, XpEvent.date, func.sum(XpEvent.delta))
-        .where(XpEvent.user_id == user.id, XpEvent.date > start)
+        .where(XpEvent.attribute_id.in_([a.id for a in attrs]), XpEvent.date > start)
         .group_by(XpEvent.attribute_id, XpEvent.date)
     ).all()
     deltas: dict[int, dict] = {}

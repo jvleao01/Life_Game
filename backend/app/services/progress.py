@@ -13,7 +13,7 @@ from app.game.leveling import level_info
 from app.game.recurrence import is_due
 from app.game.streak import current_streak
 from app.game.streak import streak_multiplier
-from app.models import Attribute, Task, TaskCompletion, User, XpEvent
+from app.models import Attribute, CompletionCredit, Task, TaskCompletion, User, XpEvent
 from app.routers.common import owned_task
 from app.services.couple import shared_attribute_id
 
@@ -73,15 +73,18 @@ def apply_decay(db: Session, user: User, today: date) -> None:
 
 
 def active_days(db: Session, user: User) -> set[date]:
-    return set(db.scalars(select(TaskCompletion.date).where(TaskCompletion.user_id == user.id).distinct()))
+    return set(db.scalars(select(CompletionCredit.date).where(CompletionCredit.user_id == user.id).distinct()))
 
 
 def streak_for(db: Session, user: User, today: date) -> int:
     return current_streak(active_days(db, user), today)
 
 
-def completions_on(db: Session, user: User, day: date) -> dict[int, TaskCompletion]:
-    rows = db.scalars(select(TaskCompletion).where(TaskCompletion.user_id == user.id, TaskCompletion.date == day))
+def completions_on(db: Session, task_ids: list[int], day: date) -> dict[int, TaskCompletion]:
+    """Conclusões do dia por tarefa, de quem quer que tenha concluído (inclui o parceiro)."""
+    if not task_ids:
+        return {}
+    rows = db.scalars(select(TaskCompletion).where(TaskCompletion.task_id.in_(task_ids), TaskCompletion.date == day))
     return {c.task_id: c for c in rows}
 
 
@@ -99,7 +102,7 @@ def complete_task(db: Session, user: User, task_id: int, today: date) -> TaskCom
     task = owned_task(db, user, task_id)
     if not is_due(task.recurrence_type, task.weekdays, task.due_date, today):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Tarefa não é de hoje")
-    if task_id in completions_on(db, user, today):
+    if task_id in completions_on(db, [task_id], today):
         raise HTTPException(status.HTTP_409_CONFLICT, "Tarefa já concluída hoje")
 
     apply_decay(db, user, today)
@@ -121,6 +124,8 @@ def complete_task(db: Session, user: User, task_id: int, today: date) -> TaskCom
         prev_activity_date=earlier_today.prev_activity_date if earlier_today else attr.last_activity_date,
     )
     db.add(completion)
+    db.flush()
+    db.add(CompletionCredit(completion_id=completion.id, user_id=user.id, date=today))
     _add_xp(db, attr, xp_awarded, "task", today)
     attr.last_activity_date = today
     try:
@@ -133,12 +138,15 @@ def complete_task(db: Session, user: User, task_id: int, today: date) -> TaskCom
 
 def undo_completion(db: Session, user: User, task_id: int, today: date) -> Attribute:
     task = owned_task(db, user, task_id)
-    completion = completions_on(db, user, today).get(task_id)
+    completion = completions_on(db, [task_id], today).get(task_id)
     if completion is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Não encontrado")
     attr = db.get(Attribute, completion.attribute_id)  # quem recebeu o XP, mesmo se a tarefa mudou
     _add_xp(db, attr, -completion.xp_awarded, "undo", today)
     prev = completion.prev_activity_date
+    for credit in db.scalars(select(CompletionCredit).where(CompletionCredit.completion_id == completion.id)):
+        db.delete(credit)
+    db.flush()
     db.delete(completion)
     db.flush()
     other_today = db.scalar(
