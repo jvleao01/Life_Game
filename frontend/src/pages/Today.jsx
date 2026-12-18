@@ -12,6 +12,23 @@ function formatDate(iso) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/** Linha extra das tarefas do casal (quem pediu, quem falta, horário). */
+function coupleNote(task, partnerName) {
+  const partner = partnerName ?? 'parceiro(a)';
+  if (task.mode === 'partner' && task.requested_by) return `pedida por ${task.requested_by}`;
+  if (task.mode === 'together' && !task.completed) {
+    if (task.my_mark) return `aguardando ${partner}`;
+    if (task.partner_mark) return `${partner} já fez`;
+  }
+  if (task.mode === 'date' && task.due_time) return `às ${task.due_time}`;
+  return null;
+}
+
+/** Na "Juntos" a caixa mostra a minha parte; nas outras, a conclusão. */
+function isChecked(task) {
+  return task.mode === 'together' ? Boolean(task.my_mark) || task.completed : task.completed;
+}
+
 export default function Today() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -38,19 +55,24 @@ export default function Today() {
     setBusy(task.id);
     setError('');
     try {
-      if (task.completed) {
+      if (isChecked(task)) {
         await api(`/today/${task.id}/complete`, { method: 'DELETE' });
         setData((d) => ({
           ...d,
-          tasks: d.tasks.map((t) => (t.id === task.id ? { ...t, completed: false, xp_awarded: null } : t)),
+          tasks: d.tasks.map((t) => (t.id === task.id ? { ...t, completed: false, xp_awarded: null, my_mark: false } : t)),
         }));
       } else {
         const res = await api(`/today/${task.id}/complete`, { method: 'POST' });
-        setData((d) => ({
-          ...d,
-          tasks: d.tasks.map((t) => (t.id === task.id ? { ...t, completed: true, xp_awarded: res.xp_awarded } : t)),
-        }));
-        setToasts((t) => ({ ...t, [task.id]: res.xp_awarded }));
+        const mark = task.mode === 'together' ? { my_mark: true } : {};
+        if (res.waiting) {
+          setData((d) => ({ ...d, tasks: d.tasks.map((t) => (t.id === task.id ? { ...t, ...mark } : t)) }));
+        } else {
+          setData((d) => ({
+            ...d,
+            tasks: d.tasks.map((t) => (t.id === task.id ? { ...t, ...mark, completed: true, xp_awarded: res.xp_awarded } : t)),
+          }));
+          setToasts((t) => ({ ...t, [task.id]: res.xp_awarded }));
+        }
       }
       // Atualiza streak/bônus sem bloquear a interface.
       api('/today')
@@ -96,19 +118,20 @@ export default function Today() {
           <ul className="mission-list">
             {data.tasks.map((task) => {
               const color = task.attribute.color;
+              const note = coupleNote(task, data.partner_name);
               return (
                 <li key={task.id} className={`card mission${task.completed ? ' mission--done' : ''}`} style={{ '--attr': color }}>
                   <label className="mission__label">
                     <input
                       type="checkbox"
                       className="mission__input"
-                      checked={task.completed}
+                      checked={isChecked(task)}
                       disabled={busy === task.id}
                       onChange={() => toggle(task)}
                       aria-label={task.title}
                     />
                     <span className="mission__check" aria-hidden="true">
-                      {task.completed && <Check size={20} />}
+                      {isChecked(task) && <Check size={20} />}
                     </span>
                     <EntityIcon
                       icon={task.icon ?? task.attribute.icon}
@@ -121,6 +144,7 @@ export default function Today() {
                       <span className="mission__title">{task.title}</span>
                       <span className="muted mission__meta">
                         {task.attribute.name} · {task.completed ? `+${task.xp_awarded} XP` : `${task.xp} XP`}
+                        {note && ` · ${note}`}
                       </span>
                     </span>
                   </label>

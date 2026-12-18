@@ -83,3 +83,46 @@ test('shows api error inline', async () => {
   await userEvent.click(await screen.findByRole('checkbox', { name: 'Ler 20 páginas' }));
   expect(await screen.findByText('Tarefa já concluída hoje')).toBeInTheDocument();
 });
+
+test('partner task shows who asked', async () => {
+  api.mockImplementation((path) => {
+    if (path === '/today') {
+      return Promise.resolve({
+        date: '2026-12-14', streak: 0, multiplier: 1.05, partner_name: 'Maria',
+        tasks: [{ ...task, mode: 'partner', requested_by: 'Maria', my_mark: false, partner_mark: false }],
+      });
+    }
+    return Promise.reject(new Error('inesperado'));
+  });
+  renderToday();
+  expect(await screen.findByText(/pedida por Maria/)).toBeInTheDocument();
+});
+
+test('together task waits for the partner', async () => {
+  api.mockImplementation((path, opts) => {
+    if (path === '/today' && !opts) {
+      return Promise.resolve({
+        date: '2026-12-14', streak: 0, multiplier: 1.05, partner_name: 'Maria',
+        tasks: [{ ...task, mode: 'together', requested_by: null, my_mark: false, partner_mark: false }],
+      });
+    }
+    if (path === '/today/1/complete' && opts?.method === 'POST') {
+      return Promise.resolve({ xp_awarded: null, waiting: true, attribute });
+    }
+    return Promise.reject(new Error('inesperado'));
+  });
+  renderToday();
+  await userEvent.click(await screen.findByRole('checkbox', { name: 'Ler 20 páginas' }));
+  expect(screen.getByRole('checkbox', { name: 'Ler 20 páginas' })).toBeChecked();
+  expect(await screen.findByText(/aguardando Maria/)).toBeInTheDocument();
+  expect(screen.queryByText(/^\+\d+ XP$/)).not.toBeInTheDocument();
+});
+
+test('together task shows partner already did it', async () => {
+  api.mockResolvedValue({
+    date: '2026-12-14', streak: 0, multiplier: 1.05, partner_name: 'Maria',
+    tasks: [{ ...task, mode: 'together', requested_by: null, my_mark: false, partner_mark: true }],
+  });
+  renderToday();
+  expect(await screen.findByText(/Maria já fez/)).toBeInTheDocument();
+});

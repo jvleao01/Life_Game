@@ -10,6 +10,16 @@ import Modal from '../components/Modal';
 import { describeRecurrence, WEEKDAYS } from '../lib/weekdays';
 
 const XP_SUGGESTIONS = [5, 10, 20, 40];
+// Tipos de tarefa no atributo do casal.
+const MODES = [
+  ['self', 'Eu'],
+  ['partner', 'Parceiro(a)'],
+  ['together', 'Juntos'],
+  ['date', 'Encontro'],
+];
+const MODE_TAGS = { partner: 'Para parceiro(a)', together: 'Juntos', date: 'Encontro' };
+const DATE_XP = 20;
+
 const RECURRENCES = [
   ['daily', 'Todo dia'],
   ['weekdays', 'Dias da semana'],
@@ -26,6 +36,8 @@ function emptyTask(attributeId) {
     due_date: null,
     icon: null,
     image_path: null,
+    mode: 'self',
+    due_time: null,
   };
 }
 
@@ -34,7 +46,25 @@ function TaskForm({ initial, attributes, onSave, onCancel }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (patch) => setTask((t) => ({ ...t, ...patch }));
-  const color = attributes.find((a) => a.id === task.attribute_id)?.color;
+  const current = attributes.find((a) => a.id === task.attribute_id);
+  const color = current?.color;
+  const shared = Boolean(current?.shared);
+  const mode = shared ? (task.mode ?? 'self') : 'self';
+  const isDate = mode === 'date';
+
+  function pickAttribute(attribute_id) {
+    const next = attributes.find((a) => a.id === attribute_id);
+    set(next?.shared ? { attribute_id } : { attribute_id, mode: 'self', due_time: null });
+  }
+
+  function pickMode(value) {
+    if (value === 'date') {
+      // Encontro é sempre numa data; o XP sugerido sobe se ainda estiver no padrão.
+      set({ mode: value, recurrence_type: 'once', xp: Number(task.xp) === 10 ? DATE_XP : task.xp });
+    } else {
+      set({ mode: value });
+    }
+  }
 
   async function submit(e) {
     e.preventDefault();
@@ -58,6 +88,8 @@ function TaskForm({ initial, attributes, onSave, onCancel }) {
         due_date: task.recurrence_type === 'once' ? task.due_date : null,
         icon: task.icon,
         image_path: task.image_path,
+        mode,
+        due_time: isDate && task.due_time ? task.due_time : null,
       };
       await onSave(body);
     } catch (err) {
@@ -75,8 +107,21 @@ function TaskForm({ initial, attributes, onSave, onCancel }) {
 
       <div className="field">
         <span>Atributo</span>
-        <AttributePicker attributes={attributes} value={task.attribute_id} onChange={(attribute_id) => set({ attribute_id })} />
+        <AttributePicker attributes={attributes} value={task.attribute_id} onChange={pickAttribute} />
       </div>
+
+      {shared && (
+        <div className="field" role="group" aria-labelledby="task-mode-label">
+          <span id="task-mode-label">Para quem</span>
+          <div className="chip-row">
+            {MODES.map(([value, label]) => (
+              <button key={value} type="button" className="chip" aria-pressed={mode === value} onClick={() => pickMode(value)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="field">
         <label htmlFor="task-xp">XP</label>
@@ -106,24 +151,26 @@ function TaskForm({ initial, attributes, onSave, onCancel }) {
         </div>
       </div>
 
-      <div className="field">
-        <span>Recorrência</span>
-        <div className="chip-row">
-          {RECURRENCES.map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              className="chip"
-              aria-pressed={task.recurrence_type === value}
-              onClick={() => set({ recurrence_type: value })}
-            >
-              {label}
-            </button>
-          ))}
+      {!isDate && (
+        <div className="field">
+          <span>Recorrência</span>
+          <div className="chip-row">
+            {RECURRENCES.map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                className="chip"
+                aria-pressed={task.recurrence_type === value}
+                onClick={() => set({ recurrence_type: value })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
-      {task.recurrence_type === 'weekdays' && (
+      {!isDate && task.recurrence_type === 'weekdays' && (
         <div className="field">
           <span>Dias</span>
           <div className="chip-row">
@@ -149,6 +196,13 @@ function TaskForm({ initial, attributes, onSave, onCancel }) {
         <label className="field">
           <span>Data</span>
           <input type="date" value={task.due_date ?? ''} onChange={(e) => set({ due_date: e.target.value || null })} />
+        </label>
+      )}
+
+      {isDate && (
+        <label className="field">
+          <span>Hora (opcional)</span>
+          <input type="time" value={task.due_time ?? ''} onChange={(e) => set({ due_time: e.target.value || null })} />
         </label>
       )}
 
@@ -247,7 +301,10 @@ export default function Tasks() {
                     size={40}
                   />
                   <div className="task-row__text">
-                    <span className="task-row__title">{task.title}</span>
+                    <span className="task-row__title">
+                      {task.title}
+                      {MODE_TAGS[task.mode] && <span className="tag">{MODE_TAGS[task.mode]}</span>}
+                    </span>
                     <span className="muted task-row__meta">{`${describeRecurrence(task)} · ${task.xp} XP`}</span>
                   </div>
                   <button

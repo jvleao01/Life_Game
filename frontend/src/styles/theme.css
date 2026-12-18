@@ -633,3 +633,4 @@ a { color: var(--primary); }
 .invite-banner__item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; border-left: 4px solid #EC4899; }
 .invite-banner__item p { margin: 0; }
 .invite-banner__actions { display: flex; gap: 0.5rem; }
+.tag { display: inline-block; margin-left: 0.5rem; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600; vertical-align: middle; background: rgba(236, 72, 153, 0.15); color: #EC4899; }
