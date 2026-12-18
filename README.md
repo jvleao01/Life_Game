@@ -98,6 +98,11 @@ Os testes do backend usam um banco SQLite em memória e não precisam do XAMPP.
 
 A queda é calculada quando você abre o app, então nada precisa ficar rodando em segundo plano.
 
+### Relacionamento a dois
+
+- **Parceria:** em Atributos, convide o parceiro(a) pelo nome de usuário; quando ele aceita (no Painel), os dois passam a dividir um Relacionamento que começa do zero. Tarefas podem ser *Eu*, *Parceiro(a)* (um pede ao outro), *Juntos* (só conta quando os dois marcam) ou *Encontro* (basta um marcar, conta para os dois). Ao encerrar, cada um fica com uma cópia do atributo.
+- **Calendário:** a aba mostra as tarefas do mês e os encontros do casal; é por lá que se marca um encontro.
+
 ## Colocar no ar de graça
 
 O site e a API ficam no [Render](https://render.com) e os dados no [Neon](https://neon.com) (PostgreSQL).
