@@ -18,6 +18,7 @@ def get_today(user: User = Depends(get_current_user), db: Session = Depends(get_
     today = clock.today_for(user)
     progress.apply_decay(db, user, today)
     due = progress.due_tasks(db, user, today)
+    progress.settle_together(db, user, due, today)
     ids = [t.id for t in due]
     done = progress.completions_on(db, ids, today)
     marks = progress.marks_on(db, ids, today)

@@ -185,3 +185,39 @@ def test_new_couple_starts_at_zero_again(couple, db_session):
     make_couple(joao, maria)
     rel = relationship_attrs(joao)
     assert len(rel) == 1 and rel[0]["shared"] and rel[0]["xp_total"] == 0
+
+
+def test_accept_works_when_inviter_renamed_relationship(auth_client, other_auth_client):
+    joao_rel = relationship_attrs(auth_client)[0]
+    assert auth_client.patch(f"/attributes/{joao_rel['id']}", json={"name": "Namoro"}).status_code == 200
+    maria_rel = relationship_attrs(other_auth_client)[0]
+    flores = other_auth_client.post(
+        "/tasks", json={"title": "Flores", "attribute_id": maria_rel["id"], "recurrence_type": "daily"}
+    ).json()
+
+    make_couple(auth_client, other_auth_client)
+
+    shared = shared_id(auth_client)
+    for c in (auth_client, other_auth_client):
+        assert shared in [a["id"] for a in c.get("/attributes").json()]
+        assert {t["id"]: t for t in c.get("/tasks").json()}[flores["id"]]["attribute_id"] == shared
+    assert "Namoro" not in [a["name"] for a in auth_client.get("/attributes").json()]
+
+
+def test_partner_editing_request_keeps_assignee(couple):
+    joao, maria = couple
+    task = make_shared_task(joao, title="Flores", mode="partner")
+    maria_id = maria.get("/me").json()["id"]
+    body = {"title": "Flores do campo", "attribute_id": task["attribute_id"], "recurrence_type": "daily", "mode": "partner"}
+    response = maria.patch(f"/tasks/{task['id']}", json=body)
+    assert response.status_code == 200, response.text
+    assert response.json()["assignee_id"] == maria_id
+
+
+def test_partner_cannot_move_task_into_own_attribute(couple):
+    joao, maria = couple
+    task = make_shared_task(joao, title="Ligar")
+    foco = next(a for a in maria.get("/attributes").json() if a["name"] == "Foco")
+    body = {"title": "Ligar", "attribute_id": foco["id"], "recurrence_type": "daily"}
+    assert maria.patch(f"/tasks/{task['id']}", json=body).status_code == 400
+    assert {t["id"]: t for t in joao.get("/tasks").json()}[task["id"]]["attribute_id"] == shared_id(joao)

@@ -170,21 +170,26 @@ def complete_task(db: Session, user: User, task_id: int, today: date) -> Complet
         raise _already_done()
 
     apply_decay(db, user, today)
-    attr = task.attribute
     credited = [user.id]
     if task.mode in ("together", "date"):
-        couple = active_couple(db, user)
-        credited.append(partner_id(couple, user))
+        credited.append(partner_id(active_couple(db, user), user))
     if together:
+        # Grava a minha parte antes de olhar a do parceiro: se os dois marcarem ao mesmo tempo,
+        # quem gravar por último enxerga as duas marcas e fecha a tarefa.
         db.add(TaskMark(task_id=task.id, user_id=user.id, date=today))
+        try:
+            db.commit()
+        except IntegrityError:  # duplo clique simultâneo
+            db.rollback()
+            raise HTTPException(status.HTTP_409_CONFLICT, "Você já marcou esta tarefa hoje")
         if (task_id, credited[1]) not in marks_on(db, [task_id], today):
-            try:
-                db.commit()
-            except IntegrityError:  # duplo clique simultâneo
-                db.rollback()
-                raise HTTPException(status.HTTP_409_CONFLICT, "Você já marcou esta tarefa hoje")
-            return CompleteResult(xp_awarded=None, waiting=True, attribute=attr)
+            return CompleteResult(xp_awarded=None, waiting=True, attribute=task.attribute)
+    return _finish(db, task, user.id, credited, today)
 
+
+def _finish(db: Session, task: Task, finisher_id: int, credited: list[int], today: date) -> CompleteResult:
+    """Conclui a tarefa: XP uma vez no atributo e o dia contado para cada um em `credited`."""
+    attr = task.attribute
     # Nas tarefas do casal vale a menor sequência dos dois (contando hoje).
     streak = min(current_streak(_active_days_of(db, uid) | {today}, today) for uid in credited)
     # Arredonda .5 para cima (o round do Python arredonda 10.5 para 10).
@@ -196,27 +201,42 @@ def complete_task(db: Session, user: User, task_id: int, today: date) -> Complet
     )
     completion = TaskCompletion(
         task_id=task.id,
-        user_id=user.id,
+        user_id=finisher_id,
         attribute_id=attr.id,
         date=today,
         xp_awarded=xp_awarded,
         prev_activity_date=earlier_today.prev_activity_date if earlier_today else attr.last_activity_date,
     )
-    db.add(completion)
-    db.flush()
-    for uid in credited:
-        db.add(CompletionCredit(completion_id=completion.id, user_id=uid, date=today))
-    _add_xp(db, attr, xp_awarded, "task", today)
-    attr.last_activity_date = today
     try:
+        db.add(completion)
+        db.flush()
+        for uid in credited:
+            db.add(CompletionCredit(completion_id=completion.id, user_id=uid, date=today))
+        _add_xp(db, attr, xp_awarded, "task", today)
+        attr.last_activity_date = today
         db.commit()
     except IntegrityError:  # duplo clique simultâneo, ou os dois fechando a mesma "Juntos"
         db.rollback()
-        existing = completions_on(db, [task_id], today).get(task_id) if together else None
+        existing = completions_on(db, [task.id], today).get(task.id) if task.mode == "together" else None
         if existing is None:
             raise _already_done()
-        return CompleteResult(xp_awarded=existing.xp_awarded, waiting=False, attribute=attr)
+        return CompleteResult(xp_awarded=existing.xp_awarded, waiting=False, attribute=task.attribute)
     return CompleteResult(xp_awarded=xp_awarded, waiting=False, attribute=attr)
+
+
+def settle_together(db: Session, user: User, tasks: list[Task], today: date) -> None:
+    """Fecha as "Juntos" que já têm as duas marcas e nenhuma conclusão (sobra de uma corrida)."""
+    couple = active_couple(db, user)
+    pending = [t for t in tasks if t.mode == "together"]
+    if couple is None or not pending:
+        return
+    ids = [t.id for t in pending]
+    marks = marks_on(db, ids, today)
+    done = completions_on(db, ids, today)
+    other = partner_id(couple, user)
+    for task in pending:
+        if task.id not in done and (task.id, user.id) in marks and (task.id, other) in marks:
+            _finish(db, task, user.id, [user.id, other], today)
 
 
 def _revert(db: Session, completion: TaskCompletion, today: date) -> Attribute:

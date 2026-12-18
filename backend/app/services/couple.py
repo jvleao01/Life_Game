@@ -108,13 +108,14 @@ def accept_invite(db: Session, user: User, invite_id: int, today: date) -> Coupl
     if active_couple(db, user) or active_couple(db, inviter):
         raise _conflict("Um de vocês já tem um parceiro(a)")
 
+    # Escolhe os atributos antigos antes de criar o novo: ele também é um "Relacionamento" padrão.
+    olds = [personal_relationship(db, member) for member in (inviter, user)]
     shared = Attribute(
         user_id=inviter.id, xp_total=0, level=1, is_default=True, last_activity_date=today, **SHARED_ATTRIBUTE
     )
     db.add(shared)
     db.flush()
-    for member in (inviter, user):
-        old = personal_relationship(db, member)
+    for old in olds:
         if old is None:
             continue
         old.archived = True

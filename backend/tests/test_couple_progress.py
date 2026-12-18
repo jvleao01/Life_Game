@@ -159,3 +159,22 @@ def test_couple_decay_runs_when_only_invitee_opens(couple, fake_clock, db_sessio
     fake_clock.go(MONDAY + timedelta(days=1))
     maria.get("/dashboard")  # como o resto do app, a queda roda ao abrir painel/missões/histórico
     assert shared_xp(maria) < 500
+
+
+def test_together_with_both_marks_settles_on_today(couple, db_session):
+    """Corrida: os dois marcaram ao mesmo tempo e nenhum viu a marca do outro."""
+    from app.models import TaskMark, User
+
+    joao, maria = couple
+    task = make_shared_task(joao, mode="together")
+    for name in ("joao", "maria"):
+        uid = db_session.scalar(select(User.id).where(User.username == name))
+        db_session.add(TaskMark(task_id=task["id"], user_id=uid, date=MONDAY))
+    db_session.commit()
+
+    seen = today_task(maria, task["id"])
+    assert seen["completed"] is True and seen["xp_awarded"] == 21
+    assert shared_xp(joao) == 21
+    assert today_task(joao, task["id"])["completed"] is True  # não conclui duas vezes
+    assert shared_xp(joao) == 21
+    assert streak(joao) == 1 and streak(maria) == 1
