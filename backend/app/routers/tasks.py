@@ -1,5 +1,4 @@
 from fastapi import APIRouter, Depends, Response, status
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
@@ -7,15 +6,14 @@ from app.models import Task, User
 from app.routers.common import owned_attribute, owned_task
 from app.schemas import TaskIn, TaskOut
 from app.security import get_current_user
+from app.services.couple import visible_tasks
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
 
 @router.get("", response_model=list[TaskOut])
 def list_tasks(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return db.scalars(
-        select(Task).where(Task.user_id == user.id, Task.archived.is_(False)).order_by(Task.id)
-    ).all()
+    return visible_tasks(db, user)
 
 
 @router.post("", response_model=TaskOut, status_code=status.HTTP_201_CREATED)

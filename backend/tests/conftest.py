@@ -100,3 +100,19 @@ def auth_client(client):
 @pytest.fixture
 def other_auth_client(client):
     return AuthedClient(client, _register(client, "maria"))
+
+
+def make_couple(joao: AuthedClient, maria: AuthedClient, username: str = "maria") -> None:
+    response = joao.post("/partner/invite", json={"username": username})
+    assert response.status_code == 201, response.text
+    response = maria.post(f"/partner/invites/{response.json()['id']}/accept")
+    assert response.status_code == 200, response.text
+
+
+@pytest.fixture
+def couple(client):
+    """João convidou e Maria aceitou: devolve (joao, maria)."""
+    joao = AuthedClient(client, _register(client, "joao"))
+    maria = AuthedClient(client, _register(client, "maria"))
+    make_couple(joao, maria)
+    return joao, maria

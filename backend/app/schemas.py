@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -195,6 +195,43 @@ class SeriesPoint(BaseModel):
 class HistoryOut(BaseModel):
     completion_days: list[CompletionDay]
     series: list[SeriesPoint]
+
+
+# ---------- Parceria ----------
+
+class InviteIn(BaseModel):
+    username: str = Field(min_length=1, max_length=50)
+
+
+class PartnerBrief(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    display_name: str
+    avatar_path: str | None
+
+
+class InviteOut(BaseModel):
+    id: int
+    from_name: str
+    to_name: str
+    created_at: datetime
+
+    @classmethod
+    def build(cls, invite) -> "InviteOut":
+        return cls(
+            id=invite.id,
+            from_name=invite.from_user.display_name,
+            to_name=invite.to_user.display_name,
+            created_at=invite.created_at,
+        )
+
+
+class PartnerOut(BaseModel):
+    partner: PartnerBrief | None
+    attribute_id: int | None
+    incoming: list[InviteOut]
+    outgoing: InviteOut | None
 
 
 class DashboardOut(BaseModel):

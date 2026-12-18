@@ -4,7 +4,7 @@ import math
 from datetime import date, timedelta
 
 from fastapi import HTTPException, status
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -15,6 +15,7 @@ from app.game.streak import current_streak
 from app.game.streak import streak_multiplier
 from app.models import Attribute, Task, TaskCompletion, User, XpEvent
 from app.routers.common import owned_task
+from app.services.couple import shared_attribute_id
 
 
 def _add_xp(db: Session, attr: Attribute, delta: int, reason: str, day: date) -> int:
@@ -28,9 +29,13 @@ def _add_xp(db: Session, attr: Attribute, delta: int, reason: str, day: date) ->
 
 
 def active_attributes(db: Session, user: User) -> list[Attribute]:
+    """Atributos do usuário mais o do casal (que pertence a quem convidou)."""
+    shared = shared_attribute_id(db, user)
     return list(
         db.scalars(
-            select(Attribute).where(Attribute.user_id == user.id, Attribute.archived.is_(False)).order_by(Attribute.id)
+            select(Attribute)
+            .where(or_(Attribute.user_id == user.id, Attribute.id == shared), Attribute.archived.is_(False))
+            .order_by(Attribute.id)
         )
     )
 

@@ -1,5 +1,4 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import clock
@@ -8,16 +7,14 @@ from app.models import Attribute, User
 from app.routers.common import owned_attribute
 from app.schemas import AttributeIn, AttributeOut, AttributePatch
 from app.security import get_current_user
+from app.services import progress
 
 router = APIRouter(prefix="/attributes", tags=["attributes"])
 
 
 @router.get("", response_model=list[AttributeOut])
 def list_attributes(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    attrs = db.scalars(
-        select(Attribute).where(Attribute.user_id == user.id, Attribute.archived.is_(False)).order_by(Attribute.id)
-    ).all()
-    return [AttributeOut.build(a) for a in attrs]
+    return [AttributeOut.build(a) for a in progress.active_attributes(db, user)]
 
 
 @router.post("", response_model=AttributeOut, status_code=status.HTTP_201_CREATED)
