@@ -82,3 +82,60 @@ def test_decline_and_cancel(client, auth_client, other_auth_client):
     assert auth_client.post(f"/partner/invites/{second}/cancel").status_code == 204
     assert auth_client.get("/partner").json()["outgoing"] is None
     assert other_auth_client.post(f"/partner/invites/{second}/accept").status_code == 404
+
+
+def shared_id(client) -> int:
+    return client.get("/partner").json()["attribute_id"]
+
+
+def make_shared_task(client, **overrides) -> dict:
+    body = {"title": "Tarefa", "attribute_id": shared_id(client), "recurrence_type": "daily", "xp": 20}
+    body.update(overrides)
+    response = client.post("/tasks", json=body)
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def test_both_partners_can_edit_shared_task(couple):
+    joao, maria = couple
+    task = make_shared_task(joao, title="Flores")
+    body = {"title": "Flores do campo", "attribute_id": task["attribute_id"], "recurrence_type": "daily"}
+    response = maria.patch(f"/tasks/{task['id']}", json=body)
+    assert response.status_code == 200, response.text
+    assert response.json()["title"] == "Flores do campo"
+
+
+def test_shared_attribute_shows_partner_name(couple):
+    joao, _ = couple
+    attrs = joao.get("/dashboard").json()["attributes"]
+    shared = [a for a in attrs if a["shared"]]
+    assert [a["partner_name"] for a in shared] == ["Maria"]
+    assert all(a["partner_name"] is None for a in attrs if not a["shared"])
+
+
+def test_task_mode_validation(couple):
+    joao, maria = couple
+    mente = next(a for a in joao.get("/attributes").json() if a["name"] == "Mente")
+    personal = {"title": "X", "attribute_id": mente["id"], "recurrence_type": "daily", "mode": "together"}
+    assert joao.post("/tasks", json=personal).status_code == 400
+
+    shared = {"title": "Jantar", "attribute_id": shared_id(joao), "recurrence_type": "daily", "mode": "date"}
+    assert joao.post("/tasks", json=shared).status_code == 400
+
+    task = make_shared_task(joao, mode="partner")
+    maria_id = maria.get("/me").json()["id"]
+    assert task["assignee_id"] == maria_id
+
+    date_task = make_shared_task(joao, mode="date", recurrence_type="once", due_date="2026-12-24", due_time="20:00")
+    assert date_task["due_time"] == "20:00"
+    assert make_shared_task(joao, due_time="20:00")["due_time"] is None  # só encontros guardam hora
+
+
+def test_partner_cannot_see_other_personal_attributes(couple):
+    joao, maria = couple
+    mente = next(a for a in joao.get("/attributes").json() if a["name"] == "Mente")
+    assert maria.patch(f"/attributes/{mente['id']}", json={"name": "Hack"}).status_code == 404
+    personal = joao.post(
+        "/tasks", json={"title": "Ler", "attribute_id": mente["id"], "recurrence_type": "daily"}
+    ).json()
+    assert personal["id"] not in [t["id"] for t in maria.get("/tasks").json()]

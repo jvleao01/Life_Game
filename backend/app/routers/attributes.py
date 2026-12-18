@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app import clock
 from app.db import get_db
 from app.models import Attribute, User
-from app.routers.common import owned_attribute
+from app.routers.common import attribute_out_list, owned_attribute
 from app.schemas import AttributeIn, AttributeOut, AttributePatch
 from app.security import get_current_user
 from app.services import progress
@@ -14,7 +14,7 @@ router = APIRouter(prefix="/attributes", tags=["attributes"])
 
 @router.get("", response_model=list[AttributeOut])
 def list_attributes(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return [AttributeOut.build(a) for a in progress.active_attributes(db, user)]
+    return attribute_out_list(db, user, progress.active_attributes(db, user))
 
 
 @router.post("", response_model=AttributeOut, status_code=status.HTTP_201_CREATED)

@@ -94,9 +94,11 @@ class AttributeOut(BaseModel):
     xp_into_level: int
     xp_needed: int
     is_default: bool
+    shared: bool = False
+    partner_name: str | None = None
 
     @classmethod
-    def build(cls, attr) -> "AttributeOut":
+    def build(cls, attr, partner_name: str | None = None) -> "AttributeOut":
         info = level_info(attr.xp_total)
         return cls(
             id=attr.id,
@@ -109,6 +111,8 @@ class AttributeOut(BaseModel):
             xp_into_level=info.xp_into_level,
             xp_needed=info.xp_needed,
             is_default=attr.is_default,
+            shared=partner_name is not None,
+            partner_name=partner_name,
         )
 
 
@@ -133,6 +137,8 @@ class TaskIn(BaseModel):
     due_date: date | None = None
     icon: str | None = Field(default=None, max_length=40)
     image_path: str | None = Field(default=None, max_length=255)
+    mode: Literal["self", "partner", "together", "date"] = "self"
+    due_time: str | None = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
 
     @model_validator(mode="after")
     def _check_recurrence(self):
@@ -156,6 +162,9 @@ class TaskOut(BaseModel):
     icon: str | None
     image_path: str | None
     archived: bool
+    mode: str
+    assignee_id: int | None
+    due_time: str | None
 
 
 # ---------- Progresso ----------
