@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.routers import attributes, auth, dashboard, history, me, partner, tasks, today, uploads
+from app.routers import attributes, auth, calendar, dashboard, history, me, partner, tasks, today, uploads
 
 app = FastAPI(title="Life Game API")
 
@@ -23,6 +23,7 @@ app.include_router(dashboard.router)
 app.include_router(history.router)
 app.include_router(uploads.router)
 app.include_router(partner.router)
+app.include_router(calendar.router)
 
 
 @app.get("/health")

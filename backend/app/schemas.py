@@ -211,6 +211,29 @@ class HistoryOut(BaseModel):
     series: list[SeriesPoint]
 
 
+# ---------- Calendário ----------
+
+class CalendarTask(BaseModel):
+    id: int
+    title: str
+    mode: str
+    color: str
+    due_time: str | None
+    completed: bool
+
+
+class CalendarDay(BaseModel):
+    date: date
+    tasks: list[CalendarTask]
+
+
+class CalendarOut(BaseModel):
+    month: str
+    has_partner: bool
+    couple_attribute_id: int | None
+    days: list[CalendarDay]
+
+
 # ---------- Parceria ----------
 
 class InviteIn(BaseModel):
