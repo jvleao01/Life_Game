@@ -24,7 +24,8 @@ function escapeXml(text) {
 }
 
 export function attributeSubtitle(attribute) {
-  return `Nv. ${attribute.level} · ${attribute.xp_into_level} / ${attribute.xp_needed} XP`;
+  const base = `Nv. ${attribute.level} · ${attribute.xp_into_level} / ${attribute.xp_needed} XP`;
+  return attribute.partner_name ? `${base} · com ${attribute.partner_name}` : base;
 }
 
 function iconMarkup(name, color, size, x, y) {

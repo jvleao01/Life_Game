@@ -28,3 +28,8 @@ test('uses image when attribute has one', () => {
   render(<AttributeCard attribute={{ ...mente, image_path: '/uploads/x.png' }} />);
   expect(screen.getByRole('img', { name: 'Mente' })).toHaveAttribute('src', expect.stringContaining('/uploads/x.png'));
 });
+
+test('shared attribute shows the partner name', () => {
+  render(<AttributeCard attribute={{ ...mente, shared: true, partner_name: 'Maria' }} />);
+  expect(screen.getByText('com Maria')).toBeInTheDocument();
+});

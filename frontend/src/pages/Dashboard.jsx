@@ -1,9 +1,10 @@
 import Page from '../components/Page';
 import { ChevronRight, Flame, User } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, assetUrl } from '../api/client';
 import CircularCarousel from '../components/CircularCarousel/CircularCarousel';
+import InviteBanner from '../components/InviteBanner';
 import PendingTasksCard from '../components/PendingTasksCard';
 import WeekSummaryCard from '../components/WeekSummaryCard';
 import { useTheme } from '../context/ThemeContext';
@@ -28,10 +29,14 @@ export default function Dashboard() {
   const [today, setToday] = useState({ data: null, error: '' });
   const [history, setHistory] = useState({ data: null, error: '' });
 
-  useEffect(() => {
+  const loadDashboard = useCallback(() => {
     api('/dashboard')
       .then(setData)
       .catch((e) => setError(e.message));
+  }, []);
+
+  useEffect(() => {
+    loadDashboard();
     // Os cards carregam de forma independente: um erro não derruba o Painel.
     api('/today')
       .then((d) => setToday({ data: d, error: '' }))
@@ -39,13 +44,14 @@ export default function Dashboard() {
     api('/history?days=7')
       .then((d) => setHistory({ data: d, error: '' }))
       .catch((e) => setHistory({ data: null, error: e.message }));
-  }, []);
+  }, [loadDashboard]);
 
   if (!data) return error ? <p className="error" role="alert">{error}</p> : <p className="muted">Carregando...</p>;
 
   const { user, overall_level, total_xp, streak } = data;
   return (
     <Page>
+      <InviteBanner onAccepted={loadDashboard} />
       <div className="card hero">
         {user.avatar_path ? (
           <img className="hero__avatar" src={assetUrl(user.avatar_path)} alt={user.display_name} />

@@ -60,3 +60,7 @@ test('very long names are shortened on the card', () => {
   expect(svg).toContain(`${'A'.repeat(27)}…`);
   expect(svg).not.toContain('A'.repeat(28));
 });
+
+test('subtitle of a shared attribute names the partner', () => {
+  expect(attributeSubtitle({ ...mente, partner_name: 'Maria' })).toBe('Nv. 3 · 40 / 520 XP · com Maria');
+});

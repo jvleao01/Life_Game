@@ -621,3 +621,15 @@ a { color: var(--primary); }
 .attr-manage .attr-card { min-height: 8.1rem; height: 100%; }
 .attr-manage .attr-card__top { display: grid; grid-template-columns: auto minmax(0, 1fr); padding-right: 2.75rem; row-gap: 0.2rem; }
 .attr-manage .attr-card__level { grid-column: 2; font-size: 1rem; }
+
+/* Parceria (Relacionamento a dois) */
+.attr-card__partner { display: block; font-size: 0.8rem; }
+.partner-panel { margin-bottom: 1rem; }
+.partner-panel__title { display: flex; align-items: center; gap: 0.5rem; font-size: 1.05rem; margin: 0 0 0.75rem; color: #EC4899; }
+.partner-panel__row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; }
+.partner-panel__row p { margin: 0; flex: 1 1 14rem; }
+.partner-panel__field { flex: 1 1 14rem; margin: 0; }
+.invite-banner { display: grid; gap: 0.75rem; margin-bottom: 1rem; }
+.invite-banner__item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; border-left: 4px solid #EC4899; }
+.invite-banner__item p { margin: 0; }
+.invite-banner__actions { display: flex; gap: 0.5rem; }

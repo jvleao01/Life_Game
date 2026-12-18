@@ -7,6 +7,7 @@ import ColorPicker from '../components/ColorPicker';
 import IconPicker from '../components/IconPicker';
 import ImageUpload from '../components/ImageUpload';
 import Modal from '../components/Modal';
+import PartnerPanel from '../components/PartnerPanel';
 
 const EMPTY = { name: '', color: '#0EA5E9', icon: 'Star', image_path: null }; // Azul-céu da paleta
 
@@ -94,6 +95,7 @@ export default function Attributes() {
         </button>
       </header>
       {error && <p className="error" role="alert">{error}</p>}
+      <PartnerPanel onChange={load} />
       <div className="grid grid--2 grid--3">
         {attributes.map((attr) => (
           <div key={attr.id} className="attr-manage">
