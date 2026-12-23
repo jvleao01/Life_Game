@@ -21,12 +21,6 @@ globalThis.IntersectionObserver ??= class {
   disconnect() {}
 };
 
-// Web Animations API (usada pelo PillNav) não existe no jsdom.
-Element.prototype.animate ??= function animate() {
-  return { cancel() {}, finish() {}, onfinish: null };
-};
-Element.prototype.getAnimations ??= () => [];
-
 // Por padrão os testes rodam com "reduzir movimento" ligado: as animações GSAP das páginas
 // (AnimatedContent) no jsdom fazem o user-event perder o foco no meio da digitação.
 // O caminho animado é testado em Page.test.jsx, que liga a animação com animateMotion().

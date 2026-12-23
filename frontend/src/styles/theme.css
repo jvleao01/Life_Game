@@ -74,37 +74,78 @@ a { color: var(--primary); }
 /* ---------- Layout ---------- */
 .shell { min-height: 100vh; }
 
-/* Navegação: barra inferior no celular, PillNav no topo a partir de 768px. */
-.topbar { display: none; }
-
-/* PillNav flutuando no rodapé, só com ícones */
-.bottom-dock {
+/* Navegação: barra de vidro (GlassSurface) no rodapé em qualquer tela.
+   Celular: só ícones. A partir de 768px: ícone + nome. */
+.dock {
   position: fixed;
   inset: auto 0 0 0;
   z-index: 30;
   display: flex;
   justify-content: center;
   padding: 0 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
-  pointer-events: none; /* a área vazia ao redor da cápsula não bloqueia toques */
+  pointer-events: none; /* a área vazia ao redor da barra não bloqueia toques */
 }
 
-.bottom-dock .pill-nav { pointer-events: auto; }
-.bottom-dock .pill-nav__face svg,
-.bottom-dock .pill-nav__face-alt svg { width: 20px; height: 20px; }
+.dock__bar { width: 100%; max-width: 26rem; height: 60px; pointer-events: auto; }
+
+/* Enquanto o vidro não foi desenhado (data-ink só existe depois), um fundo simples mantém o menu legível. */
+.dock__bar .glass-surface:not([data-ink]) { background: color-mix(in srgb, var(--surface) 88%, transparent); }
+
+.dock__items {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--dock-count), minmax(0, 1fr));
+  width: 100%;
+  height: 100%;
+  padding: 6px;
+}
+
+/* Destaque da página atual: desliza de um item para o outro. */
+.dock__pill {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 6px;
+  width: calc((100% - 12px) / var(--dock-count));
+  border-radius: 28px;
+  background: var(--primary-hover);
+  transform: translateX(calc(var(--dock-active) * 100%));
+}
+
+.dock__item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 28px;
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.dock__item svg { width: 22px; height: 22px; }
+.dock__item[aria-current] { color: #fff; }
+.dock__item:focus-visible { outline-offset: -2px; }
+.dock__item[aria-current]:focus-visible { outline-color: #fff; outline-offset: -4px; }
+.dock__label { display: none; }
+
+@media (hover: hover) {
+  .dock__item:not([aria-current]):hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dock__pill { transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+  .dock__item { transition: color 0.2s ease, background-color 0.2s ease; }
+}
 
 @media (min-width: 768px) {
-  .bottom-dock { display: none; }
-  .topbar {
-    position: sticky;
-    top: 0;
-    z-index: 30;
-    display: flex;
-    justify-content: center;
-    width: 100%;
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 0.75rem 1rem;
-  }
+  .dock { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+  .dock__bar { max-width: 42rem; height: 68px; }
+  .dock__label { display: block; font-size: 0.75rem; font-weight: 500; line-height: 1; white-space: nowrap; }
 }
 
 /* Logo da tela de login */
@@ -127,7 +168,7 @@ a { color: var(--primary); }
 }
 
 @media (min-width: 768px) {
-  .content { padding: 1.25rem 2.5rem 2.5rem; }
+  .content { padding: 1.25rem 2.5rem calc(7rem + env(safe-area-inset-bottom)); }
 }
 
 .page-header {

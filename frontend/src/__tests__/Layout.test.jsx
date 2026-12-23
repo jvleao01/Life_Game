@@ -1,7 +1,11 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
+import { vi } from 'vitest';
 import Layout from '../components/Layout';
+
+// Desenha com WebGL/canvas, que não existem no jsdom: aqui fica só o conteúdo.
+vi.mock('../components/GlassSurface/GlassSurface', () => ({ default: ({ children }) => children }));
 
 const LABELS = ['Painel', 'Hoje', 'Calendário', 'Tarefas', 'Atributos', 'Histórico', 'Ajustes'];
 
@@ -13,45 +17,26 @@ function renderAt(path) {
   );
 }
 
-const desktopNav = () => screen.getByRole('navigation', { name: 'Navegação principal' });
-const mobileNav = () => screen.getByRole('navigation', { name: 'Navegação do celular' });
+const nav = () => screen.getByRole('navigation', { name: 'Navegação principal' });
 
-// No jsdom não há largura de tela, então o PillNav se recolhe no botão de menu.
-test('desktop pill nav reveals every project page', async () => {
+test('a single menu lists every page, without a hamburger button', () => {
   renderAt('/');
-  await userEvent.click(within(desktopNav()).getByRole('button', { name: 'Abrir menu' }));
-  for (const label of LABELS) {
-    expect(within(desktopNav()).getByRole('link', { name: label })).toBeInTheDocument();
-  }
+  expect(screen.getAllByRole('navigation')).toHaveLength(1);
+  expect(within(nav()).getAllByRole('link').map((a) => a.getAttribute('aria-label'))).toEqual(LABELS);
+  expect(within(nav()).getByRole('link', { name: 'Hoje' })).toHaveAttribute('href', '/hoje');
+  expect(within(nav()).queryByRole('button')).not.toBeInTheDocument();
 });
 
-test('desktop pill nav marks the current page', async () => {
-  renderAt('/tarefas');
-  await userEvent.click(within(desktopNav()).getByRole('button', { name: 'Abrir menu' }));
-  expect(within(desktopNav()).getByRole('link', { name: 'Tarefas' })).toHaveAttribute('aria-current', 'page');
-  expect(within(desktopNav()).getByRole('link', { name: 'Painel' })).not.toHaveAttribute('aria-current');
-});
-
-test('mobile bottom bar lists every page with router paths', () => {
-  renderAt('/');
-  for (const label of LABELS) {
-    expect(within(mobileNav()).getByRole('link', { name: label })).toBeInTheDocument();
-  }
-  expect(within(mobileNav()).getByRole('link', { name: 'Hoje' })).toHaveAttribute('href', '/hoje');
-});
-
-test('mobile bottom bar is a pill nav with icons only', () => {
-  renderAt('/');
-  const nav = mobileNav();
-  expect(nav).toHaveClass('pill-nav');
-  for (const label of LABELS) {
-    expect(within(nav).queryByText(label)).not.toBeInTheDocument();
-  }
-  expect(within(nav).queryByRole('button', { name: 'Abrir menu' })).not.toBeInTheDocument();
-});
-
-test('mobile bottom bar marks the current page', () => {
+test('menu marks only the current page', () => {
   renderAt('/historico');
-  expect(within(mobileNav()).getByRole('link', { name: 'Histórico' })).toHaveAttribute('aria-current', 'page');
-  expect(within(mobileNav()).getByRole('link', { name: 'Painel' })).not.toHaveAttribute('aria-current');
+  expect(within(nav()).getByRole('link', { name: 'Histórico' })).toHaveAttribute('aria-current', 'page');
+  expect(within(nav()).getByRole('link', { name: 'Painel' })).not.toHaveAttribute('aria-current');
+});
+
+test('clicking an item moves the highlight to it', async () => {
+  const { container } = renderAt('/');
+  await userEvent.click(within(nav()).getByRole('link', { name: 'Tarefas' }));
+  expect(within(nav()).getByRole('link', { name: 'Tarefas' })).toHaveAttribute('aria-current', 'page');
+  expect(within(nav()).getByRole('link', { name: 'Painel' })).not.toHaveAttribute('aria-current');
+  expect(container.querySelector('.dock__items').style.getPropertyValue('--dock-active')).toBe('3');
 });

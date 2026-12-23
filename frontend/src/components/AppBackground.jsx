@@ -8,8 +8,10 @@ import PlasmaWave from './PlasmaWave/PlasmaWave';
  */
 export default function AppBackground() {
   const { theme } = useTheme();
+  // data-glass-stage: o menu de vidro não recopia este canvas a cada quadro (derrubava de 60 para ~22 fps);
+  // ele usa uma foto do fundo, renovada quando algo muda na tela.
   return (
-    <div className="app-background" aria-hidden="true">
+    <div className="app-background" aria-hidden="true" data-glass-stage="">
       <PlasmaWave
         colors={['#0a2aff', '#e0f2fe']}
         speed={1}

@@ -1,9 +1,6 @@
-import {
-  CalendarCheck, CalendarDays, ChartLine, Gamepad2, LayoutDashboard, ListTodo, Settings, Shapes,
-} from 'lucide-react';
+import { CalendarCheck, CalendarDays, ChartLine, LayoutDashboard, ListTodo, Settings, Shapes } from 'lucide-react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { useTheme } from '../context/ThemeContext';
-import PillNav from './PillNav/PillNav';
+import GlassSurface from './GlassSurface/GlassSurface';
 
 const PAGES = [
   { label: 'Painel', href: '/', Icon: LayoutDashboard },
@@ -15,69 +12,46 @@ const PAGES = [
   { label: 'Ajustes', href: '/ajustes', Icon: Settings },
 ];
 
-const PILL_ITEMS = PAGES.map(({ label, href, Icon }) => ({ label, href, icon: <Icon aria-hidden="true" /> }));
-
-const PRIMARY = '#3B82F6';
-
-/** O PillNav renderiza links com `href`; o React Router usa `to`. */
-function RouterLink({ href, ...props }) {
-  return <Link to={href} {...props} />;
+function currentIndex(pathname) {
+  const match = PAGES.findIndex((page) => page.href !== '/' && pathname.startsWith(page.href));
+  return Math.max(0, match);
 }
-
-function currentHref(pathname) {
-  const match = PAGES.find((page) => page.href !== '/' && pathname.startsWith(page.href));
-  return match ? match.href : '/';
-}
-
-// No celular: só ícones (o nome vai no aria-label, para leitores de tela).
-const ICON_ITEMS = PAGES.map(({ label, href, Icon }) => ({
-  label: '',
-  ariaLabel: label,
-  href,
-  icon: <Icon aria-hidden="true" />,
-}));
 
 export default function Layout() {
   const { pathname } = useLocation();
-  const { theme } = useTheme();
-  const active = currentHref(pathname);
-  // Mesma aparência nas duas barras.
-  const shared = {
-    activeHref: active,
-    linkComponent: RouterLink,
-    theme: theme === 'light' ? 'light' : 'dark',
-    itemStyle: 'pill',
-    hoverEffect: 'fill',
-    indicator: 'dot',
-    highlightColor: PRIMARY,
-  };
+  const active = currentIndex(pathname);
 
   return (
     <div className="shell">
-      <header className="topbar">
-        <PillNav
-          {...shared}
-          logo={<Gamepad2 aria-hidden="true" />}
-          logoAlt="Life Game - Painel"
-          logoHref="/"
-          items={PILL_ITEMS}
-          ariaLabel="Navegação principal"
-        />
-      </header>
       <main className="content">
         {/* Cada página anima a própria entrada (componente Page / AnimatedContent). */}
         <Outlet />
       </main>
-      <div className="bottom-dock">
-        <PillNav
-          {...shared}
-          items={ICON_ITEMS}
-          size="lg"
-          collapse="never"
-          ariaLabel="Navegação do celular"
-          style={{ '--pn-x': '9px' }} /* 7 pílulas de 38px cabem em telas de 320px */
-        />
-      </div>
+      <nav className="dock" aria-label="Navegação principal">
+        {/* O tamanho vem do CSS (.dock__bar), que muda entre celular e desktop.
+            intro={false}: os itens aparecem na hora, sem esperar o vidro ser preparado. */}
+        <div className="dock__bar">
+          <GlassSurface width="100%" height="100%" borderRadius={34} intro={false}>
+            <div className="dock__items" style={{ '--dock-count': PAGES.length, '--dock-active': active }}>
+              <span className="dock__pill" aria-hidden="true" />
+              {PAGES.map(({ label, href, Icon }, i) => (
+                <Link
+                  key={href}
+                  to={href}
+                  className="dock__item"
+                  aria-label={label}
+                  aria-current={i === active ? 'page' : undefined}
+                  draggable={false}
+                >
+                  <Icon aria-hidden="true" />
+                  {/* Escondido no celular pelo CSS; o nome continua no aria-label. */}
+                  <span className="dock__label">{label}</span>
+                </Link>
+              ))}
+            </div>
+          </GlassSurface>
+        </div>
+      </nav>
     </div>
   );
 }

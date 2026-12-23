@@ -6,6 +6,9 @@ import { api, getToken, setToken } from '../api/client';
 import App from '../App';
 import { AuthProvider } from '../context/AuthContext';
 
+// Desenha com WebGL/canvas, que não existem no jsdom: aqui fica só o conteúdo.
+vi.mock('../components/GlassSurface/GlassSurface', () => ({ default: ({ children }) => children }));
+
 vi.mock('../api/client', () => ({
   api: vi.fn(), setToken: vi.fn(), getToken: vi.fn(() => 'token-salvo'), assetUrl: (p) => p,
 }));
