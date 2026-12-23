@@ -452,7 +452,7 @@ a { color: var(--primary); }
 }
 
 .heatmap--7 .heatmap__cell { aspect-ratio: auto; height: 56px; }
-.chart { height: 300px; }
+.history-ribbon { margin-top: 1rem; }
 
 .settings { max-width: 640px; }
 

@@ -1,6 +1,6 @@
 import Page from '../components/Page';
-import { useEffect, useState } from 'react';
-import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import ActivityRibbon from '../components/ActivityRibbon/ActivityRibbon';
+import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api/client';
 
 const RANGES = [7, 30, 90];
@@ -39,7 +39,17 @@ export default function History() {
   }, [days]);
 
   const maxCount = data ? Math.max(...data.completion_days.map((d) => d.count), 0) : 0;
-  const chartData = data?.series.map((p) => ({ date: shortDate(p.date), ...p.attributes })) ?? [];
+  const chart = useMemo(() => {
+    const points = data?.series ?? [];
+    const series = attributes
+      .filter((a) => points.some((p) => a.id in p.attributes))
+      .map((a) => ({ id: a.id, name: a.name, color: a.color, values: points.map((p) => p.attributes[a.id] ?? 0) }));
+    const totals = points.map((p, i) => ({
+      label: shortDate(p.date),
+      value: series.reduce((sum, s) => sum + s.values[i], 0),
+    }));
+    return { series, totals };
+  }, [data, attributes]);
   const activeDays = data?.completion_days.filter((d) => d.count > 0).length ?? 0;
 
   return (
@@ -81,34 +91,18 @@ export default function History() {
             </div>
           </div>
 
-          <div className="card" style={{ marginTop: '1rem' }}>
-            <h2 style={{ marginBottom: '0.75rem' }}>Evolução de XP</h2>
-            <div className="chart">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData} margin={{ top: 8, right: 12, bottom: 0, left: -12 }}>
-                  <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
-                  <XAxis dataKey="date" stroke="var(--muted)" fontSize={12} minTickGap={16} />
-                  <YAxis stroke="var(--muted)" fontSize={12} allowDecimals={false} />
-                  <Tooltip
-                    contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10 }}
-                    labelStyle={{ color: 'var(--text)' }}
-                  />
-                  <Legend />
-                  {attributes.map((a) => (
-                    <Line
-                      key={a.id}
-                      type="monotone"
-                      dataKey={String(a.id)}
-                      name={a.name}
-                      stroke={a.color}
-                      strokeWidth={2}
-                      dot={false}
-                    />
-                  ))}
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
+          {chart.series.length > 0 && (
+            <ActivityRibbon
+              className="history-ribbon"
+              label="Evolução de XP"
+              unit="XP"
+              data={chart.totals}
+              series={chart.series}
+              color="var(--muted)"
+              width="100%"
+              height={220}
+            />
+          )}
         </>
       )}
     </Page>

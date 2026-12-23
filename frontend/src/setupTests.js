@@ -7,7 +7,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-// Recharts usa ResizeObserver, que não existe no jsdom.
+// ResizeObserver (usado pelo ActivityRibbon) não existe no jsdom.
 globalThis.ResizeObserver ??= class {
   observe() {}
   unobserve() {}
